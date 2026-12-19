@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f4">
+  <meta name="description" content="WorksheetPro — kalkulator bisnis dan spreadsheet sederhana, gratis dan langsung di browser.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%2318764b'/%3E%3Cpath d='M12 9h16v22H12zM16 15h8m-8 5h3m3 0h2m-8 5h3m3 0h2' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <title>WorksheetPro — Hitung lebih jelas</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17231e;
+      --muted: #78827c;
+      --line: #e8ebe6;
+      --paper: #fff;
+      --canvas: #f6f7f4;
+      --green: #18764b;
+      --green-dark: #125c3a;
+      --green-pale: #e9f4ed;
+      --lime: #d7ed9b;
+      --orange: #e59b52;
+      --red: #c7584d;
+      --shadow: 0 12px 32px rgb(26 48 36 / 5%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--ink); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      position: sticky; top: 0; display: flex; flex-direction: column; height: 100vh;
+      padding: 27px 17px 18px; background: #fff; border-right: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 9px 31px; }
+    .brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 12px; color: #fff; background: var(--green); }
+    .brand-mark svg { width: 22px; height: 22px; }
+    .brand-name { font-size: 17px; font-weight: 750; letter-spacing: -.6px; }
+    .brand-name span { color: var(--green); }
+    .nav-label { padding: 0 11px; margin: 0 0 9px; color: #9aa39d; font-size: 10px; font-weight: 750; letter-spacing: 1.2px; text-transform: uppercase; }
+    .nav { display: grid; gap: 4px; }
+    .nav-link {
+      display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 12px;
+      border: 0; border-radius: 9px; color: #68746d; background: transparent; text-align: left; font-size: 13px; font-weight: 570;
+    }
+    .nav-link:hover { color: var(--ink); background: #f5f7f4; }
+    .nav-link.active { color: var(--green-dark); background: var(--green-pale); font-weight: 690; }
+    .nav-link svg { width: 18px; height: 18px; flex: 0 0 auto; }
+    .sidebar-bottom { margin-top: auto; }
+    .privacy-card { padding: 14px; border: 1px solid #e8eee8; border-radius: 12px; background: #fafcf9; }
+    .privacy-card strong { display: flex; align-items: center; gap: 7px; font-size: 11px; }
+    .privacy-card strong svg { width: 15px; color: var(--green); }
+    .privacy-card p { margin: 7px 0 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
+    .version { padding: 14px 9px 0; color: #a0a9a2; font-size: 10px; }
+    .main { min-width: 0; }
+    .topbar { display: flex; height: 68px; align-items: center; justify-content: space-between; padding: 0 42px; border-bottom: 1px solid var(--line); background: rgb(255 255 255 / 70%); }
+    .breadcrumb { color: var(--muted); font-size: 12px; }
+    .breadcrumb b { color: var(--ink); font-weight: 650; }
+    .top-actions { display: flex; align-items: center; gap: 11px; }
+    .date-pill, .local-pill { display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: #647068; font-size: 11px; }
+    .date-pill svg, .local-pill svg { width: 14px; height: 14px; }
+    .local-pill { border-color: transparent; background: var(--green-pale); color: var(--green-dark); }
+    .content { width: min(1120px, 100%); margin: 0 auto; padding: 31px 42px 55px; }
+    .page { display: none; animation: appear .18s ease-out; }
+    .page.active { display: block; }
+    @keyframes appear { from { opacity: .55; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+    .eyebrow { margin: 0 0 7px; color: var(--green); font-size: 10px; font-weight: 750; letter-spacing: 1.35px; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(24px, 3vw, 31px); font-weight: 710; letter-spacing: -1.2px; line-height: 1.18; }
+    .subtitle { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 37px; padding: 0 13px; border: 1px solid var(--line); border-radius: 8px; background: white; color: #405047; font-size: 11px; font-weight: 650; }
+    .button:hover { border-color: #b7c8bb; background: #fbfdfb; }
+    .button.primary { border-color: var(--green); background: var(--green); color: #fff; }
+    .button.primary:hover { background: var(--green-dark); }
+    .button svg { width: 15px; height: 15px; }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-bottom: 16px; }
+    .metric { padding: 16px 17px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: var(--shadow); }
+    .metric-label { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--muted); font-size: 10px; font-weight: 570; }
+    .metric-icon { display: grid; width: 27px; height: 27px; place-items: center; border-radius: 8px; background: #f0f5f0; color: var(--green); }
+    .metric-icon svg { width: 14px; height: 14px; }
+    .metric-value { margin-top: 12px; font-size: clamp(17px, 2.2vw, 23px); font-weight: 740; letter-spacing: -.7px; overflow-wrap: anywhere; }
+    .metric-note { margin-top: 4px; color: #96a098; font-size: 10px; }
+    .panel { border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: var(--shadow); }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+    .panel-title { margin: 0; font-size: 13px; font-weight: 680; }
+    .panel-caption { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+    th { padding: 10px 15px; border-bottom: 1px solid var(--line); background: #fafbf9; color: #87918a; font-size: 9px; font-weight: 700; letter-spacing: .55px; text-transform: uppercase; }
+    td { padding: 7px 15px; border-bottom: 1px solid #f0f2ef; font-size: 11px; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: #fbfcfa; }
+    .cell-input { width: 100%; min-width: 70px; padding: 7px 8px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--ink); font-size: 11px; outline: none; }
+    .cell-input:hover { border-color: var(--line); }
+    .cell-input:focus { border-color: #83b399; background: #fff; box-shadow: 0 0 0 2px rgb(24 118 75 / 8%); }
+    .cell-input.amount { min-width: 110px; text-align: right; }
+    .row-num { width: 38px; color: #a0a8a2; text-align: center; }
+    .row-total { text-align: right; font-weight: 650; }
+    .remove-row { padding: 4px 7px; border: 0; border-radius: 5px; background: transparent; color: #a8b0aa; }
+    .remove-row:hover { background: #fff1ef; color: var(--red); }
+    .table-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 16px; border-top: 1px solid var(--line); }
+    .add-row { padding: 5px 0; border: 0; background: transparent; color: var(--green); font-size: 10px; font-weight: 680; }
+    .footer-total { color: var(--muted); font-size: 10px; }
+    .footer-total strong { margin-left: 9px; color: var(--ink); font-size: 12px; }
+    .lower-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(250px, .85fr); gap: 14px; margin-top: 14px; }
+    .recommendation { padding: 17px 18px; border: 1px solid #e6eddc; border-radius: 12px; background: linear-gradient(125deg, #f8fbf2, #f5faf7); }
+    .rec-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; font-weight: 700; }
+    .sparkle { display: grid; width: 25px; height: 25px; place-items: center; border-radius: 7px; background: var(--lime); color: #536d23; }
+    .sparkle svg { width: 14px; }
+    .recommendation p { margin: 10px 0 0; color: #657369; font-size: 11px; line-height: 1.65; }
+    .recommendation b { color: #304d3b; }
+    .formula { display: flex; flex-direction: column; justify-content: center; padding: 16px 18px; }
+    .formula .small-label { color: var(--muted); font-size: 10px; }
+    .formula code { margin-top: 8px; color: var(--green-dark); font-size: 11px; font-weight: 650; white-space: normal; }
+    .formula p { margin: 7px 0 0; color: #89938c; font-size: 10px; line-height: 1.55; }
+    .split-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(275px, .85fr); gap: 16px; align-items: start; }
+    .form-panel { padding: 19px; }
+    .form-section + .form-section { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .form-section h2 { margin: 0 0 13px; font-size: 12px; }
+    .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .field { display: grid; gap: 6px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { color: #626f66; font-size: 10px; font-weight: 620; }
+    .input-shell { display: flex; align-items: center; min-height: 38px; border: 1px solid #e4e9e3; border-radius: 7px; background: #fff; }
+    .input-shell:focus-within { border-color: #84b399; box-shadow: 0 0 0 2px rgb(24 118 75 / 8%); }
+    .input-prefix, .input-suffix { padding: 0 10px; color: #98a19b; font-size: 11px; }
+    .input-shell input { width: 100%; min-width: 0; padding: 9px 10px; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 12px; }
+    .input-shell input:first-child { padding-left: 11px; }
+    .result-panel { position: sticky; top: 20px; overflow: hidden; }
+    .result-banner { padding: 20px; background: var(--green); color: #fff; }
+    .result-banner .label { color: #d0e6d8; font-size: 10px; }
+    .result-banner .value { margin-top: 8px; font-size: clamp(24px, 3vw, 33px); font-weight: 750; letter-spacing: -1.4px; overflow-wrap: anywhere; }
+    .result-banner .helper { margin-top: 6px; color: #d0e6d8; font-size: 10px; line-height: 1.5; }
+    .result-details { padding: 6px 18px 15px; }
+    .detail-row { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid #f0f2ef; color: var(--muted); font-size: 10px; }
+    .detail-row:last-child { border-bottom: 0; }
+    .detail-row strong { color: var(--ink); font-size: 10px; text-align: right; }
+    .explanation { margin-top: 13px; padding: 13px; border-radius: 8px; background: #f6f8f5; color: #69756c; font-size: 10px; line-height: 1.65; }
+    .explanation b { color: #34493b; }
+    .tool-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .tool-card { padding: 18px; }
+    .tool-card h2 { margin: 0; font-size: 13px; }
+    .tool-card .card-description { margin: 5px 0 16px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .tool-card .field-grid { gap: 10px; }
+    .mini-result { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 15px; padding: 12px; border-radius: 8px; background: #f3f8f3; }
+    .mini-result span { color: #6d7a70; font-size: 10px; }
+    .mini-result strong { color: var(--green-dark); font-size: 15px; text-align: right; }
+    .mini-explain { margin: 11px 0 0; color: #859087; font-size: 10px; line-height: 1.6; }
+    .segmented { display: flex; gap: 4px; padding: 4px; margin-bottom: 15px; border-radius: 8px; background: #f2f4f1; }
+    .segment { flex: 1; min-height: 30px; border: 0; border-radius: 6px; background: transparent; color: #768178; font-size: 10px; font-weight: 600; }
+    .segment.active { background: #fff; color: var(--green-dark); box-shadow: 0 1px 3px rgb(20 35 25 / 9%); }
+    .calc-display { display: flex; min-height: 73px; flex-direction: column; justify-content: center; align-items: flex-end; padding: 11px 14px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 8px; background: #fafbf9; }
+    .calc-expression { min-height: 14px; color: #8d978f; font-size: 10px; }
+    .calc-value { max-width: 100%; margin-top: 2px; overflow: hidden; color: var(--ink); font-size: 25px; font-weight: 700; letter-spacing: -.6px; text-overflow: ellipsis; }
+    .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+    .key { min-height: 39px; border: 1px solid #edf0ec; border-radius: 7px; background: #fff; color: #344139; font-size: 13px; font-weight: 620; }
+    .key:hover { background: #f4f8f4; }
+    .key.operator { color: var(--green); background: #f5faf6; }
+    .key.equals { border-color: var(--green); background: var(--green); color: white; }
+    .key.clear { color: var(--red); }
+    .notice { margin-top: 15px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: #78827b; font-size: 10px; line-height: 1.6; }
+    .notice strong { color: #47574d; }
+    .mobile-brand { display: none; }
+    .toast { position: fixed; right: 22px; bottom: 22px; z-index: 5; padding: 11px 15px; border-radius: 8px; background: #24352b; color: #fff; box-shadow: var(--shadow); font-size: 11px; opacity: 0; transform: translateY(8px); pointer-events: none; transition: .2s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    @media (max-width: 960px) {
+      .app { grid-template-columns: 210px minmax(0, 1fr); }
+      .topbar { padding: 0 25px; }
+      .content { padding: 26px 25px 42px; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 700px) {
+      .app { display: block; padding-bottom: 68px; }
+      .sidebar { position: fixed; inset: auto 0 0; z-index: 4; width: 100%; height: auto; padding: 5px 8px max(5px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); border-right: 0; background: rgb(255 255 255 / 97%); }
+      .brand, .nav-label, .sidebar-bottom { display: none; }
+      .nav { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; }
+      .nav-link { min-height: 55px; flex-direction: column; justify-content: center; gap: 4px; padding: 5px 2px; border-radius: 7px; font-size: 9px; }
+      .nav-link svg { width: 18px; height: 18px; }
+      .topbar { height: 54px; padding: 0 17px; }
+      .local-pill { padding: 7px 9px; font-size: 10px; }
+      .date-pill { display: none; }
+      .content { padding: 23px 16px 32px; }
+      .page-heading { align-items: flex-start; margin-bottom: 18px; }
+      .page-heading .button { min-height: 34px; padding: 0 9px; font-size: 10px; white-space: nowrap; }
+      .subtitle { max-width: 440px; font-size: 11px; }
+      .metrics { gap: 9px; margin-bottom: 11px; }
+      .metric { padding: 12px; }
+      .metric-label { font-size: 9px; }
+      .metric-value { margin-top: 9px; font-size: 18px; }
+      .metric-note { font-size: 9px; }
+      .lower-grid, .split-layout { grid-template-columns: 1fr; gap: 11px; }
+      .result-panel { position: static; }
+      .tool-grid { grid-template-columns: 1fr; gap: 11px; }
+      .panel-head { padding: 14px; }
+      th { padding: 9px 10px; }
+      td { padding: 6px 8px; }
+      .cell-input { padding: 6px; }
+    }
+    @media (max-width: 390px) {
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metric { padding: 10px; }
+      .metric-value { font-size: 16px; }
+      .page-heading { gap: 8px; }
+      .field-grid { gap: 9px; }
+      .panel-head .button { min-height: 32px; padding: 0 8px; font-size: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Navigasi utama">
+      <a class="brand" href="#beranda" aria-label="WorksheetPro beranda" style="text-decoration:none;color:inherit">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h3m2 0h3m-8 4h3m2 0h3"/></svg></span>
+        <span class="brand-name">Worksheet<span>Pro</span></span>
+      </a>
+      <p class="nav-label">Ruang kerja</p>
+      <nav class="nav" aria-label="Kalkulator">
+        <button class="nav-link active" data-page="beranda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>Spreadsheet</button>
+        <button class="nav-link" data-page="laba-rugi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 6-7"/><path d="M16 6h4v4"/></svg>Laba &amp; rugi</button>
+        <button class="nav-link" data-page="persentase"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="7.5" cy="7.5" r="3.5"/><circle cx="16.5" cy="16.5" r="3.5"/><path d="m19 5-14 14"/></svg>Persentase</button>
+        <button class="nav-link" data-page="bisnis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7.5h16v13H4z"/><path d="M8 7.5V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2.5M4 12h16M10 12v2h4v-2"/></svg>Alat bisnis</button>
+        <button class="nav-link" data-page="aritmatika"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="2.5" width="16" height="19" rx="3"/><path d="M8 7h8M8 11h2m4 0h2M8 15h2m4 0h2m-8 4h2m4 0h2"/></svg>Kalkulator</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="privacy-card"><strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>Data tetap milikmu</strong><p>Perhitungan berjalan di perangkatmu. Tidak ada akun atau data yang dikirim ke server.</p></div>
+        <div class="version">WorksheetPro · Gratis selamanya</div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumb">Ruang kerja <span aria-hidden="true">/</span> <b id="breadcrumb-current">Spreadsheet</b></div>
+        <div class="top-actions"><span class="date-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span id="today-label"></span></span><span class="local-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>Offline &amp; aman</span></div>
+      </header>
+      <div class="content">
+        <section class="page active" id="page-beranda">
+          <div class="page-heading"><div><p class="eyebrow">Ruang kerja kamu</p><h1>Hitung lebih jelas.</h1><p class="subtitle">Kelola angka usaha, cek hasil, dan temukan langkah berikutnya.</p></div><button class="button" id="reset-sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/></svg>Reset data</button></div>
+          <div class="metrics">
+            <article class="metric"><div class="metric-label">Total pemasukan<span class="metric-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></span></div><div class="metric-value" id="metric-income">Rp0</div><div class="metric-note">Dari baris pemasukan</div></article>
+            <article class="metric"><div class="metric-label">Total pengeluaran<span class="metric-icon" style="color:#ba7040;background:#fcf2e9"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14m6-6-6 6-6-6"/></svg></span></div><div class="metric-value" id="metric-expense">Rp0</div><div class="metric-note">Dari baris pengeluaran</div></article>
+            <article class="metric"><div class="metric-label">Laba bersih<span class="metric-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 18V6m0 12h16"/><path d="m7 14 4-4 3 2 5-6"/></svg></span></div><div class="metric-value" id="metric-profit">Rp0</div><div class="metric-note">Pemasukan dikurangi pengeluaran</div></article>
+            <article class="metric"><div class="metric-label">Margin laba<span class="metric-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M8 16 16 8m-6-1h-1a2 2 0 0 0 0 4h2a2 2 0 1 1 0 4h-1"/></svg></span></div><div class="metric-value" id="metric-margin">0%</div><div class="metric-note">Laba bersih ÷ pemasukan</div></article>
+          </div>
+          <section class="panel">
+            <div class="panel-head"><div><h2 class="panel-title">Lembar transaksi</h2><p class="panel-caption">Edit langsung seperti spreadsheet · nominal dalam rupiah</p></div><button class="button" id="export-csv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v4h14v-4"/></svg>Unduh CSV</button></div>
+            <div class="table-wrap"><table aria-label="Tabel transaksi spreadsheet"><thead><tr><th class="row-num">#</th><th>Tanggal</th><th>Deskripsi</th><th>Kategori</th><th style="text-align:right">Jumlah (Rp)</th><th></th></tr></thead><tbody id="ledger-body"></tbody></table></div>
+            <div class="table-footer"><button class="add-row" id="add-row">＋ Tambah baris</button><span class="footer-total">Selisih bersih <strong id="ledger-net">Rp0</strong></span></div>
+          </section>
+          <div class="lower-grid">
+            <article class="recommendation"><h2 class="rec-title"><span class="sparkle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z"/><path d="m19 14 1.2 2.8L23 18l-2.8 1.2L19 22l-1.2-2.8L15 18l2.8-1.2L19 14Z"/></svg></span>Saran cerdas</h2><p id="sheet-recommendation" aria-live="polite"></p></article>
+            <article class="panel formula"><span class="small-label">Rumus yang dipakai</span><code>Laba bersih = Pemasukan − Pengeluaran</code><p id="sheet-formula-note">Tambahkan transaksi untuk melihat ringkasan usaha dan saran berdasarkan datamu.</p></article>
+          </div>
+        </section>
+
+        <section class="page" id="page-laba-rugi">
+          <div class="page-heading"><div><p class="eyebrow">Ringkasan usaha</p><h1>Kalkulator laba &amp; rugi</h1><p class="subtitle">Masukkan angka bisnismu untuk melihat hasil dan memahami tiap komponen.</p></div></div>
+          <div class="split-layout">
+            <section class="panel form-panel">
+              <div class="form-section"><h2>Pemasukan</h2><div class="field-grid">
+                <div class="field"><label for="pl-revenue">Total penjualan</label><div class="input-shell"><span class="input-prefix">Rp</span><input id="pl-revenue" type="number" min="0" step="any" value="25000000" inputmode="decimal"></div></div>
+                <div class="field"><label for="pl-other">Pemasukan lainnya</label><div class="input-shell"><span class="input-prefix">Rp</span><input id="pl-other" type="number" min="0" step="any" value="0" inputmode="decimal"></div></div>
+              </div></div>
+              <div class="form-section"><h2>Biaya usaha</h2><div class="field-grid">
+                <div class="field"><label for="pl-cogs">Harga pokok / modal barang</label><div class="input-shell"><span class="input-prefix">Rp</span><input id="pl-cogs" type="number" min="0" step="any" value="10000000" inputmode="decimal"></div></div>
+                <div class="field"><label for="pl-operating">Biaya operasional</label><div class="input-shell"><span class="input-prefix">Rp</span><input id="pl-operating" type="number" min="0" step="any" value="5000000" inputmode="decimal"></div></div>
+                <div class="field"><label for="pl-marketing">Pemasaran &amp; promosi</label><div class="input-shell"><span class="input-prefix">Rp</span><input id="pl-marketing" type="number" min="0" step="any" value="1000000" inputmode="decimal"></div></div>
+                <div class="field"><label for="pl-other-cost">Biaya lainnya</label><div class="input-shell"><span class="input-prefix">Rp</span><input id="pl-other-cost" type="number" min="0" step="any" value="0" inputmode="decimal"></div></div>
+              </div></div>
+              <div class="form-section"><div class="field-grid">
+                <div class="field"><label for="pl-tax">Pajak (%)</label><div class="input-shell"><input id="pl-tax" type="number" min="0" max="100" step="any" value="0" inputmode="decimal"><span class="input-suffix">%</span></div></div>
+                <div class="field"><label for="pl-period">Periode laporan</label><div class="input-shell"><select id="pl-period" aria-label="Periode laporan" style="width:100%;padding:9px 10px;border:0;outline:0;background:transparent;color:var(--ink);font-size:12px"><option>Bulan ini</option><option>Kuartal ini</option><option>Tahun ini</option><option>Periode kustom</option></select></div></div>
+              </div></div>
+            </section>
+            <aside class="panel result-panel" aria-live="polite">
+              <div class="result-banner"><div class="label">Laba bersih setelah pajak</div><div class="value" id="pl-net">Rp0</div><div class="helper" id="pl-status">Hasil perhitungan akan muncul di sini</div></div>
+              <div class="result-details"><div class="detail-row"><span>Total pemasukan</span><strong id="pl-total-income">Rp0</strong></div><div class="detail-row"><span>Total biaya</span><strong id="pl-total-cost">Rp0</strong></div><div class="detail-row"><span>Laba sebelum pajak</span><strong id="pl-before-tax">Rp0</strong></div><div class="detail-row"><span>Estimasi pajak</span><strong id="pl-tax-amount">Rp0</strong></div><div class="detail-row"><span>Margin bersih</span><strong id="pl-margin">0%</strong></div><div class="explanation" id="pl-explanation"></div></div>
+            </aside>
+          </div>
+          <article class="recommendation" style="margin-top:15px"><h2 class="rec-title"><span class="sparkle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z"/></svg></span>Rekomendasi berdasarkan angka</h2><p id="pl-recommendation" aria-live="polite"></p></article>
+        </section>
+
+        <section class="page" id="page-persentase">
+          <div class="page-heading"><div><p class="eyebrow">Hitung cepat</p><h1>Kalkulator persentase</h1><p class="subtitle">Cari persentase suatu nilai, atau lihat perubahan antara dua angka.</p></div></div>
+          <div class="tool-grid">
+            <article class="panel tool-card"><h2>Berapa persen dari nilai?</h2><p class="card-description">Contoh: berapa 15% dari Rp200.000?</p><div class="field-grid"><div class="field"><label for="pct-rate">Persentase</label><div class="input-shell"><input id="pct-rate" type="number" value="15" step="any" inputmode="decimal"><span class="input-suffix">%</span></div></div><div class="field"><label for="pct-base">Nilai dasar</label><div class="input-shell"><span class="input-prefix">Rp</span><input id="pct-base" type="number" value="200000" step="any" inputmode="decimal"></div></div></div><div class="mini-result"><span>Hasil perhitungan</span><strong id="pct-result">Rp30.000</strong></div><p class="mini-explain" id="pct-explanation">15% × Rp200.000 = Rp30.000. Ubah angka untuk menghitung ulang.</p></article>
+            <article class="panel tool-card"><h2>Persentase perubahan</h2><p class="card-description">Bandingkan nilai awal dengan nilai baru.</p><div class="field-grid"><div class="field"><label for="change-old">Nilai awal</label><div class="input-shell"><input id="change-old" type="number" value="100" step="any" inputmode="decimal"></div></div><div class="field"><label for="change-new">Nilai baru</label><div class="input-shell"><input id="change-new" type="number" value="125" step="any" inputmode="decimal"></div></div></div><div class="mini-result"><span id="change-label">Kenaikan</span><strong id="change-result">25%</strong></div><p class="mini-explain">Rumus: (nilai baru − nilai awal) ÷ nilai awal × 100%.</p></article>
+          </div>
+          <div class="notice"><strong>Catatan:</strong> jika nilai awal adalah nol, persentase perubahan tidak terdefinisi. Perubahan hasil perhitungan akan ditampilkan apa adanya, termasuk penurunan (nilai negatif).</div>
+        </section>
+
+        <section class="page" id="page-bisnis">
+          <div class="page-heading"><div><p class="eyebrow">Harga &amp; transaksi</p><h1>Alat hitung bisnis</h1><p class="subtitle">Hitung diskon, pajak, harga jual, dan margin dengan formula yang transparan.</p></div></div>
+          <div class="tool-grid">
+            <article class="panel tool-card"><h2>Harga setelah diskon</h2><p class="card-description">Ketahui harga akhir dan nilai hemat pelanggan.</p><div class="field-grid"><div class="field full"><label for="discount-price">Harga awal</label><div class="input-shell"><span class="input-prefix">Rp</span><input id="discount-price" type="number" value="250000" min="0" step="any" inputmode="decimal"></div></div><div class="field full"><label for="discount-rate">Diskon</label><div class="input-shell"><input id="discount-rate" type="number" value="20" min="0" max="100" step="any" inputmode="decimal"><span class="input-suffix">%</span></div></div></div><div class="mini-result"><span>Harga setelah diskon</span><strong id="discount-result">Rp200.000</strong></div><p class="mini-explain" id="discount-explain">Potongan Rp50.000 dari harga awal.</p></article>
+            <article class="panel tool-card"><h2>Tambahkan pajak</h2><p class="card-description">Estimasi harga termasuk pajak berdasarkan tarif yang kamu masukkan.</p><div class="field-grid"><div class="field full"><label for="tax-price">Harga sebelum pajak</label><div class="input-shell"><span class="input-prefix">Rp</span><input id="tax-price" type="number" value="100000" min="0" step="any" inputmode="decimal"></div></div><div class="field full"><label for="tax-rate">Tarif pajak</label><div class="input-shell"><input id="tax-rate" type="number" value="11" min="0" max="100" step="any" inputmode="decimal"><span class="input-suffix">%</span></div></div></div><div class="mini-result"><span>Harga termasuk pajak</span><strong id="tax-result">Rp111.000</strong></div><p class="mini-explain" id="tax-explain">Pajak Rp11.000. Masukkan tarif yang sesuai aturan dan transaksimu.</p></article>
+            <article class="panel tool-card"><h2>Markup harga jual</h2><p class="card-description">Markup dihitung dari modal, untuk menentukan harga jual.</p><div class="field-grid"><div class="field full"><label for="markup-cost">Modal / biaya produk</label><div class="input-shell"><span class="input-prefix">Rp</span><input id="markup-cost" type="number" value="80000" min="0" step="any" inputmode="decimal"></div></div><div class="field full"><label for="markup-rate">Markup atas modal</label><div class="input-shell"><input id="markup-rate" type="number" value="40" min="0" step="any" inputmode="decimal"><span class="input-suffix">%</span></div></div></div><div class="mini-result"><span>Harga jual</span><strong id="markup-result">Rp112.000</strong></div><p class="mini-explain" id="markup-explain">Markup Rp32.000. Persentase markup menggunakan modal sebagai dasar.</p></article>
+            <article class="panel tool-card"><h2>Margin keuntungan</h2><p class="card-description">Lihat bagian laba dari harga jual, bukan dari modal.</p><div class="field-grid"><div class="field full"><label for="margin-cost">Modal / total biaya</label><div class="input-shell"><span class="input-prefix">Rp</span><input id="margin-cost" type="number" value="80000" min="0" step="any" inputmode="decimal"></div></div><div class="field full"><label for="margin-sale">Harga jual</label><div class="input-shell"><span class="input-prefix">Rp</span><input id="margin-sale" type="number" value="120000" min="0" step="any" inputmode="decimal"></div></div></div><div class="mini-result"><span>Margin keuntungan</span><strong id="margin-result">33,3%</strong></div><p class="mini-explain" id="margin-explain">Laba Rp40.000 ÷ harga jual Rp120.000.</p></article>
+          </div>
+          <div class="notice"><strong>Markup ≠ margin.</strong> Markup menggunakan modal sebagai pembagi; margin menggunakan harga jual. Pajak pada kalkulator ini hanya estimasi matematika, bukan saran pajak.</div>
+        </section>
+
+        <section class="page" id="page-aritmatika">
+          <div class="page-heading"><div><p class="eyebrow">Perhitungan dasar</p><h1>Kalkulator sederhana</h1><p class="subtitle">Operasi dasar yang praktis untuk belajar dan kebutuhan sehari-hari.</p></div></div>
+          <article class="panel tool-card" style="max-width:470px">
+            <h2>Kalkulator aritmatika</h2><p class="card-description">Gunakan papan angka atau ketik menggunakan keyboard.</p>
+            <div class="calc-display" aria-live="polite"><div class="calc-expression" id="calc-expression"></div><div class="calc-value" id="calc-value">0</div></div>
+            <div class="keypad" id="keypad">
+              <button class="key clear" data-key="clear">AC</button><button class="key" data-key="backspace" aria-label="Hapus digit terakhir">⌫</button><button class="key operator" data-key="%">%</button><button class="key operator" data-key="/">÷</button>
+              <button class="key" data-key="7">7</button><button class="key" data-key="8">8</button><button class="key" data-key="9">9</button><button class="key operator" data-key="*">×</button>
+              <button class="key" data-key="4">4</button><button class="key" data-key="5">5</button><button class="key" data-key="6">6</button><button class="key operator" data-key="-">−</button>
+              <button class="key" data-key="1">1</button><button class="key" data-key="2">2</button><button class="key" data-key="3">3</button><button class="key operator" data-key="+">+</button>
+              <button class="key" data-key="±">±</button><button class="key" data-key="0">0</button><button class="key" data-key=".">,</button><button class="key equals" data-key="=">=</button>
+            </div>
+            <p class="mini-explain" style="margin-top:13px">Operasi berurutan dari kiri ke kanan. Tombol % mengubah angka yang tampil menjadi persentase (dibagi 100).</p>
+          </article>
+        </section>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    (() => {
+      "use strict";
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+      const currency = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 });
+      const number = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 });
+      const money = value => currency.format(Number.isFinite(value) ? value : 0).replace(/\u00a0/g, " ");
+      const clean = input => {
+        const value = Number(input.value);
+        return Number.isFinite(value) ? value : 0;
+      };
+      const setText = (selector, value) => { $(selector).textContent = value; };
+      const showToast = message => {
+        const toast = $("#toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(showToast.timer);
+        showToast.timer = setTimeout(() => toast.classList.remove("show"), 2200);
+      };
+      $("#today-label").textContent = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" }).format(new Date());
+
+      const pageNames = { beranda: "Spreadsheet", "laba-rugi": "Laba & rugi", persentase: "Persentase", bisnis: "Alat bisnis", aritmatika: "Kalkulator" };
+      $$(".nav-link").forEach(button => button.addEventListener("click", () => {
+        const name = button.dataset.page;
+        $$(".nav-link").forEach(link => link.classList.toggle("active", link === button));
+        $$(".page").forEach(page => page.classList.toggle("active", page.id === `page-${name}`));
+        setText("#breadcrumb-current", pageNames[name]);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }));
+
+      const sampleMonth = new Date().toISOString().slice(0, 7);
+      let transactions = [
+        { date: `${sampleMonth}-01`, description: "Penjualan produk", category: "Pemasukan", amount: 12500000 },
+        { date: `${sampleMonth}-03`, description: "Penjualan online", category: "Pemasukan", amount: 8200000 },
+        { date: `${sampleMonth}-05`, description: "Pembelian stok", category: "Pengeluaran", amount: 6500000 },
+        { date: `${sampleMonth}-08`, description: "Biaya operasional", category: "Pengeluaran", amount: 2750000 }
+      ];
+
+      function renderLedger() {
+        const body = $("#ledger-body");
+        body.replaceChildren();
+        transactions.forEach((transaction, index) => {
+          const row = document.createElement("tr");
+          row.innerHTML = `<td class="row-num">${index + 1}</td>
+            <td><input class="cell-input" type="date" aria-label="Tanggal transaksi ${index + 1}" data-field="date" value="${transaction.date}"></td>
+            <td><input class="cell-input" type="text" aria-label="Deskripsi transaksi ${index + 1}" data-field="description" value="${escapeHTML(transaction.description)}"></td>
+            <td><select class="cell-input" aria-label="Kategori transaksi ${index + 1}" data-field="category"><option${transaction.category === "Pemasukan" ? " selected" : ""}>Pemasukan</option><option${transaction.category === "Pengeluaran" ? " selected" : ""}>Pengeluaran</option></select></td>
+            <td><input class="cell-input amount" type="number" min="0" step="any" inputmode="decimal" aria-label="Jumlah transaksi ${index + 1}" data-field="amount" value="${transaction.amount}"></td>
+            <td><button class="remove-row" type="button" aria-label="Hapus transaksi ${index + 1}" data-remove="${index}">×</button></td>`;
+          body.append(row);
+        });
+        updateLedger();
+      }
+
+      function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+      }
+
+      function updateLedger() {
+        const income = transactions.filter(item => item.category === "Pemasukan").reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+        const expense = transactions.filter(item => item.category === "Pengeluaran").reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+        const net = income - expense;
+        const margin = income ? net / income * 100 : 0;
+        setText("#metric-income", money(income));
+        setText("#metric-expense", money(expense));
+        setText("#metric-profit", money(net));
+        setText("#metric-margin", `${number.format(margin)}%`);
+        setText("#ledger-net", money(net));
+        if (transactions.length === 0) {
+          $("#sheet-recommendation").innerHTML = "Tambahkan transaksi pemasukan dan pengeluaran agar WorksheetPro bisa memberi saran yang relevan.";
+          setText("#sheet-formula-note", "Belum ada transaksi untuk dianalisis.");
+        } else if (income === 0 && expense === 0) {
+          $("#sheet-recommendation").innerHTML = "Tambahkan jumlah pada transaksi untuk melihat ringkasan dan saran yang disesuaikan.";
+          setText("#sheet-formula-note", "Isi jumlah transaksi untuk menghitung laba dan margin.");
+        } else {
+          const expenseRatio = income > 0 ? expense / income * 100 : Infinity;
+          let tip;
+          if (income === 0 && expense > 0) tip = `Ada pengeluaran <b>${money(expense)}</b> tetapi belum ada pemasukan. Catat penjualan agar arus kas terlihat lengkap.`;
+          else if (net < 0) tip = `Pengeluaran melebihi pemasukan sebesar <b>${money(Math.abs(net))}</b>. Periksa biaya terbesar dan peluang menambah penjualan.`;
+          else if (expenseRatio > 80) tip = `Pengeluaran memakai <b>${number.format(expenseRatio)}%</b> dari pemasukan. Tinjau biaya rutin untuk menjaga ruang laba.`;
+          else if (margin < 20) tip = `Margin saat ini <b>${number.format(margin)}%</b>. Coba evaluasi harga jual atau biaya produk untuk memperkuat laba.`;
+          else tip = `Margin sehat sebesar <b>${number.format(margin)}%</b>. Pertahankan kontrol biaya sambil pantau tren pemasukan.`;
+          $("#sheet-recommendation").innerHTML = `${tip} Saran ini dihitung langsung dari transaksi di lembar kerja.`;
+          setText("#sheet-formula-note", `Pemasukan ${money(income)} − pengeluaran ${money(expense)} = laba ${money(net)}.`);
+        }
+      }
+
+      $("#ledger-body").addEventListener("input", event => {
+        const field = event.target.dataset.field;
+        if (!field) return;
+        const row = event.target.closest("tr");
+        const index = [...row.parentElement.children].indexOf(row);
+        const value = field === "amount" ? Math.max(0, Number(event.target.value) || 0) : event.target.value;
+        transactions[index][field] = value;
+        updateLedger();
+      });
+      $("#ledger-body").addEventListener("change", event => {
+        if (event.target.dataset.field === "category") {
+          const row = event.target.closest("tr");
+          const index = [...row.parentElement.children].indexOf(row);
+          transactions[index].category = event.target.value;
+          updateLedger();
+        }
+      });
+      $("#ledger-body").addEventListener("click", event => {
+        if (event.target.dataset.remove === undefined) return;
+        transactions.splice(Number(event.target.dataset.remove), 1);
+        renderLedger();
+      });
+      $("#add-row").addEventListener("click", () => {
+        transactions.push({ date: new Date().toISOString().slice(0, 10), description: "", category: "Pemasukan", amount: 0 });
+        renderLedger();
+        $("#ledger-body tr:last-child input[data-field='description']").focus();
+      });
+      $("#reset-sheet").addEventListener("click", () => {
+        transactions = [];
+        renderLedger();
+        showToast("Lembar kerja dikosongkan.");
+      });
+      $("#export-csv").addEventListener("click", () => {
+        const rows = [["Tanggal", "Deskripsi", "Kategori", "Jumlah (Rp)"], ...transactions.map(item => [item.date, item.description, item.category, item.amount])];
+        const csv = "\uFEFF" + rows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+        link.download = "worksheetpro-transaksi.csv";
+        link.click();
+        URL.revokeObjectURL(link.href);
+        showToast("File CSV berhasil diunduh.");
+      });
+      renderLedger();
+
+      const plIds = ["pl-revenue", "pl-other", "pl-cogs", "pl-operating", "pl-marketing", "pl-other-cost", "pl-tax"];
+      function calculateProfitLoss() {
+        const value = id => clean($(`#${id}`));
+        const revenue = value("pl-revenue");
+        const otherIncome = value("pl-other");
+        const income = revenue + otherIncome;
+        const cogs = value("pl-cogs");
+        const operating = value("pl-operating");
+        const marketing = value("pl-marketing");
+        const otherCost = value("pl-other-cost");
+        const costs = cogs + operating + marketing + otherCost;
+        const beforeTax = income - costs;
+        const taxRate = Math.min(100, Math.max(0, value("pl-tax")));
+        const taxAmount = Math.max(0, beforeTax) * taxRate / 100;
+        const net = beforeTax - taxAmount;
+        const margin = income ? net / income * 100 : 0;
+        setText("#pl-net", money(net));
+        setText("#pl-total-income", money(income));
+        setText("#pl-total-cost", money(costs));
+        setText("#pl-before-tax", money(beforeTax));
+        setText("#pl-tax-amount", money(taxAmount));
+        setText("#pl-margin", `${number.format(margin)}%`);
+        setText("#pl-status", net < 0 ? "Pengeluaran lebih tinggi daripada pemasukan." : net === 0 ? "Usaha berada di titik impas." : "Usaha menghasilkan laba pada periode ini.");
+        $("#pl-explanation").innerHTML = `<b>Ringkasan:</b> total pemasukan ${money(income)} dikurangi total biaya ${money(costs)} menghasilkan ${money(beforeTax)} sebelum pajak. Estimasi pajak ${number.format(taxRate)}% hanya diterapkan pada laba positif, sehingga laba bersih menjadi ${money(net)}.`;
+        let recommendation;
+        if (income === 0 && costs === 0) recommendation = "Masukkan pemasukan dan biaya untuk mendapatkan rekomendasi yang sesuai.";
+        else if (income === 0) recommendation = `Tercatat biaya ${money(costs)} tanpa pemasukan. Periksa input biaya dan tambahkan nilai penjualan untuk mendapat gambaran yang lengkap.`;
+        else if (net < 0) recommendation = `Biaya lebih besar dari pemasukan sebesar ${money(Math.abs(net))}. Tinjau harga pokok dan biaya operasional, lalu hitung skenario penghematan.`;
+        else if (margin < 10) recommendation = `Margin bersih ${number.format(margin)}% masih tipis. Cek kembali harga jual, biaya pokok, dan biaya pemasaran.`;
+        else recommendation = `Margin bersih ${number.format(margin)}% menunjukkan setiap Rp100 pemasukan menyisakan sekitar Rp${number.format(margin)} setelah biaya dan estimasi pajak.`;
+        $("#pl-recommendation").textContent = recommendation;
+      }
+      plIds.forEach(id => $(`#${id}`).addEventListener("input", calculateProfitLoss));
+      calculateProfitLoss();
+
+      const percentageInputs = ["pct-rate", "pct-base", "change-old", "change-new", "discount-price", "discount-rate", "tax-price", "tax-rate", "markup-cost", "markup-rate", "margin-cost", "margin-sale"];
+      function calculatePercentage() {
+        const rate = clean($("#pct-rate"));
+        const base = clean($("#pct-base"));
+        const result = rate / 100 * base;
+        setText("#pct-result", money(result));
+        setText("#pct-explanation", `${number.format(rate)}% × ${money(base)} = ${money(result)}.`);
+        const oldValue = clean($("#change-old"));
+        const newValue = clean($("#change-new"));
+        if (oldValue === 0) {
+          setText("#change-label", "Perubahan");
+          setText("#change-result", "Tidak terdefinisi");
+        } else {
+          const change = (newValue - oldValue) / Math.abs(oldValue) * 100;
+          setText("#change-label", change >= 0 ? "Kenaikan" : "Penurunan");
+          setText("#change-result", `${number.format(Math.abs(change))}%`);
+        }
+        const discountPrice = clean($("#discount-price"));
+        const discountRate = Math.min(100, Math.max(0, clean($("#discount-rate"))));
+        const discount = discountPrice * discountRate / 100;
+        setText("#discount-result", money(discountPrice - discount));
+        setText("#discount-explain", `Potongan ${money(discount)} dari harga awal ${money(discountPrice)}.`);
+        const taxPrice = clean($("#tax-price"));
+        const taxRate = Math.max(0, clean($("#tax-rate")));
+        const tax = taxPrice * taxRate / 100;
+        setText("#tax-result", money(taxPrice + tax));
+        setText("#tax-explain", `Pajak ${money(tax)}. Tarif ${number.format(taxRate)}% diterapkan pada harga sebelum pajak.`);
+        const cost = clean($("#markup-cost"));
+        const markupRate = Math.max(0, clean($("#markup-rate")));
+        const markup = cost * markupRate / 100;
+        setText("#markup-result", money(cost + markup));
+        setText("#markup-explain", `Markup ${money(markup)}. Persentase markup menggunakan modal sebagai dasar.`);
+        const marginCost = clean($("#margin-cost"));
+        const sale = clean($("#margin-sale"));
+        const profit = sale - marginCost;
+        const margin = sale ? profit / sale * 100 : 0;
+        setText("#margin-result", `${number.format(margin)}%`);
+        setText("#margin-explain", `Laba ${money(profit)} ÷ harga jual ${money(sale)}. Margin dapat negatif jika harga jual di bawah modal.`);
+      }
+      percentageInputs.forEach(id => $(`#${id}`).addEventListener("input", calculatePercentage));
+      calculatePercentage();
+
+      let calcCurrent = "0";
+      let calcStored = null;
+      let calcOperator = null;
+      let calcFresh = false;
+      let calcExpression = "";
+      function updateCalc() {
+        setText("#calc-value", calcCurrent);
+        setText("#calc-expression", calcExpression);
+      }
+      function compute(left, right, operator) {
+        if (operator === "+") return left + right;
+        if (operator === "-") return left - right;
+        if (operator === "*") return left * right;
+        if (operator === "/") return right === 0 ? NaN : left / right;
+        return right;
+      }
+      function pressCalc(key) {
+        if (/^\d$/.test(key)) {
+          if (calcFresh || calcCurrent === "0") calcCurrent = key;
+          else if (calcCurrent.length < 15) calcCurrent += key;
+          calcFresh = false;
+        } else if (key === ".") {
+          if (calcFresh) { calcCurrent = "0."; calcFresh = false; }
+          else if (!calcCurrent.includes(".")) calcCurrent += ".";
+        } else if (key === "clear") {
+          calcCurrent = "0"; calcStored = null; calcOperator = null; calcExpression = ""; calcFresh = false;
+        } else if (key === "backspace") {
+          if (!calcFresh) calcCurrent = calcCurrent.length > 1 ? calcCurrent.slice(0, -1) : "0";
+        } else if (key === "±") {
+          calcCurrent = String(Number(calcCurrent) * -1);
+        } else if (key === "%") {
+          calcCurrent = String(Number(calcCurrent) / 100);
+        } else if (key === "=") {
+          if (calcOperator && calcStored !== null) {
+            const result = compute(calcStored, Number(calcCurrent), calcOperator);
+            calcExpression = `${number.format(calcStored)} ${calcOperator} ${number.format(Number(calcCurrent))} =`;
+            calcCurrent = Number.isFinite(result) ? String(Number(result.toPrecision(12))) : "Tidak terdefinisi";
+            calcStored = null; calcOperator = null; calcFresh = true;
+          }
+        } else if (["+", "-", "*", "/"].includes(key)) {
+          const current = Number(calcCurrent);
+          if (calcOperator && !calcFresh && calcStored !== null) calcStored = compute(calcStored, current, calcOperator);
+          else calcStored = current;
+          calcOperator = key;
+          calcExpression = `${number.format(calcStored)} ${key === "*" ? "×" : key === "/" ? "÷" : key}`;
+          calcCurrent = String(calcStored);
+          calcFresh = true;
+        }
+        updateCalc();
+      }
+      $("#keypad").addEventListener("click", event => {
+        const button = event.target.closest("[data-key]");
+        if (button) pressCalc(button.dataset.key);
+      });
+      document.addEventListener("keydown", event => {
+        if (!$("#page-aritmatika").classList.contains("active")) return;
+        if (/^\d$/.test(event.key) || [".", "+", "-", "*", "/", "%"].includes(event.key)) pressCalc(event.key);
+        else if (event.key === "Enter" || event.key === "=") { event.preventDefault(); pressCalc("="); }
+        else if (event.key === "Backspace") pressCalc("backspace");
+        else if (event.key === "Escape") pressCalc("clear");
+      });
+    })();
+  </script>
+</body>
+</html>
