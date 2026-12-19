@@ -4,12 +4,12 @@ Kalkulator usaha dan spreadsheet sederhana berbahasa Indonesia. Semua perhitunga
 
 ## Fitur
 
-- Lembar transaksi yang bisa diedit, dengan ringkasan pemasukan, pengeluaran, laba, dan margin.
+- Lembar transaksi yang bisa diedit, dengan ringkasan pemasukan, pengeluaran, laba, dan margin; tersimpan otomatis di browser.
 - Kalkulator laba-rugi dengan estimasi pajak dan saran berdasarkan angka yang dimasukkan.
 - Kalkulator persentase, perubahan, diskon, pajak, markup, dan margin.
-- Kalkulator aritmatika dasar serta unduhan transaksi sebagai CSV.
+- Kalkulator aritmatika dasar, ekspor/impor lembar JSON, dan unduhan transaksi sebagai CSV.
 - Tata letak responsif untuk desktop dan perangkat seluler.
 
 ## Menjalankan
 
-Buka `index.html` di browser. Untuk menerbitkan lewat GitHub Pages, pilih branch `main` dan folder root (`/`) di **Settings → Pages**. Tidak diperlukan proses build.
+Buka `index.html` di browser. Data transaksi disimpan hanya di `localStorage` perangkat; file JSON dapat digunakan sebagai cadangan atau dipindahkan secara manual. Untuk menerbitkan lewat GitHub Pages, pilih branch `main` dan folder root (`/`) di **Settings → Pages**. Tidak diperlukan proses build.

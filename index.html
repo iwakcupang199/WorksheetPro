@@ -86,6 +86,10 @@
     .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
     .panel-title { margin: 0; font-size: 13px; font-weight: 680; }
     .panel-caption { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+    .file-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+    .file-actions .button { min-height: 34px; padding: 0 10px; }
+    .danger-action { padding: 5px 0; border: 0; background: transparent; color: #a45b50; font-size: 10px; font-weight: 650; }
+    .danger-action:hover { color: var(--red); text-decoration: underline; }
     .table-wrap { width: 100%; overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
     th { padding: 10px 15px; border-bottom: 1px solid var(--line); background: #fafbf9; color: #87918a; font-size: 9px; font-weight: 700; letter-spacing: .55px; text-transform: uppercase; }
@@ -101,6 +105,7 @@
     .remove-row { padding: 4px 7px; border: 0; border-radius: 5px; background: transparent; color: #a8b0aa; }
     .remove-row:hover { background: #fff1ef; color: var(--red); }
     .table-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 16px; border-top: 1px solid var(--line); }
+    .footer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
     .add-row { padding: 5px 0; border: 0; background: transparent; color: var(--green); font-size: 10px; font-weight: 680; }
     .footer-total { color: var(--muted); font-size: 10px; }
     .footer-total strong { margin-left: 9px; color: var(--ink); font-size: 12px; }
@@ -193,7 +198,11 @@
       .lower-grid, .split-layout { grid-template-columns: 1fr; gap: 11px; }
       .result-panel { position: static; }
       .tool-grid { grid-template-columns: 1fr; gap: 11px; }
-      .panel-head { padding: 14px; }
+      .panel-head { padding: 14px; flex-wrap: wrap; align-items: flex-start; }
+      .file-actions { width: 100%; justify-content: flex-start; }
+      .file-actions .button { flex: 1 1 auto; }
+      .table-footer { flex-wrap: wrap; }
+      .footer-actions { gap: 10px; }
       th { padding: 9px 10px; }
       td { padding: 6px 8px; }
       .cell-input { padding: 6px; }
@@ -244,9 +253,9 @@
             <article class="metric"><div class="metric-label">Margin laba<span class="metric-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M8 16 16 8m-6-1h-1a2 2 0 0 0 0 4h2a2 2 0 1 1 0 4h-1"/></svg></span></div><div class="metric-value" id="metric-margin">0%</div><div class="metric-note">Laba bersih ÷ pemasukan</div></article>
           </div>
           <section class="panel">
-            <div class="panel-head"><div><h2 class="panel-title">Lembar transaksi</h2><p class="panel-caption">Edit langsung seperti spreadsheet · nominal dalam rupiah</p></div><button class="button" id="export-csv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v4h14v-4"/></svg>Unduh CSV</button></div>
+            <div class="panel-head"><div><h2 class="panel-title">Lembar transaksi</h2><p class="panel-caption">Edit langsung seperti spreadsheet · nominal dalam rupiah</p></div><div class="file-actions"><button class="button" id="save-json"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v4h14v-4"/></svg>Simpan File</button><button class="button" id="open-json"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15V3m-5 5 5-5 5 5"/><path d="M5 13v7h14v-7"/></svg>Buka File</button><button class="button" id="export-csv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v4h14v-4"/></svg>Unduh CSV</button><input id="import-json" type="file" accept=".json,application/json" hidden></div></div>
             <div class="table-wrap"><table aria-label="Tabel transaksi spreadsheet"><thead><tr><th class="row-num">#</th><th>Tanggal</th><th>Deskripsi</th><th>Kategori</th><th style="text-align:right">Jumlah (Rp)</th><th></th></tr></thead><tbody id="ledger-body"></tbody></table></div>
-            <div class="table-footer"><button class="add-row" id="add-row">＋ Tambah baris</button><span class="footer-total">Selisih bersih <strong id="ledger-net">Rp0</strong></span></div>
+            <div class="table-footer"><div class="footer-actions"><button class="add-row" id="add-row">＋ Tambah baris</button><button class="danger-action" id="delete-saved-data">Hapus Data Tersimpan</button></div><span class="footer-total">Selisih bersih <strong id="ledger-net">Rp0</strong></span></div>
           </section>
           <div class="lower-grid">
             <article class="recommendation"><h2 class="rec-title"><span class="sparkle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z"/><path d="m19 14 1.2 2.8L23 18l-2.8 1.2L19 22l-1.2-2.8L15 18l2.8-1.2L19 14Z"/></svg></span>Saran cerdas</h2><p id="sheet-recommendation" aria-live="polite"></p></article>
@@ -352,14 +361,73 @@
       }));
 
       const sampleMonth = new Date().toISOString().slice(0, 7);
-      let transactions = [
+      const sampleTransactions = [
         { date: `${sampleMonth}-01`, description: "Penjualan produk", category: "Pemasukan", amount: 12500000 },
         { date: `${sampleMonth}-03`, description: "Penjualan online", category: "Pemasukan", amount: 8200000 },
         { date: `${sampleMonth}-05`, description: "Pembelian stok", category: "Pengeluaran", amount: 6500000 },
         { date: `${sampleMonth}-08`, description: "Biaya operasional", category: "Pengeluaran", amount: 2750000 }
       ];
+      const storageKey = "worksheetpro.transactions.v1";
+      const clearedKey = "worksheetpro.transactions.cleared";
+      let storageWarningShown = false;
 
-      function renderLedger() {
+      function validateTransactions(value) {
+        if (!Array.isArray(value)) throw new Error("Data transaksi harus berupa daftar.");
+        if (value.length > 10000) throw new Error("File berisi terlalu banyak transaksi (maksimal 10.000).");
+        return value.map((transaction, index) => {
+          const row = index + 1;
+          if (!transaction || typeof transaction !== "object" || Array.isArray(transaction)) {
+            throw new Error(`Data transaksi baris ${row} tidak valid.`);
+          }
+          const { date, description, category, amount } = transaction;
+          const validDate = typeof date === "string" && (date === "" || (
+            /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+            !Number.isNaN(Date.parse(`${date}T00:00:00Z`)) &&
+            new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) === date
+          ));
+          if (!validDate) throw new Error(`Tanggal transaksi baris ${row} tidak valid.`);
+          if (typeof description !== "string" || description.length > 500) {
+            throw new Error(`Deskripsi transaksi baris ${row} tidak valid (maksimal 500 karakter).`);
+          }
+          if (category !== "Pemasukan" && category !== "Pengeluaran") {
+            throw new Error(`Kategori transaksi baris ${row} harus Pemasukan atau Pengeluaran.`);
+          }
+          if (typeof amount !== "number" || !Number.isFinite(amount) || amount < 0 || amount > Number.MAX_SAFE_INTEGER) {
+            throw new Error(`Jumlah transaksi baris ${row} harus berupa angka nol atau lebih.`);
+          }
+          return { date, description, category, amount };
+        });
+      }
+
+      function loadTransactions() {
+        try {
+          const saved = localStorage.getItem(storageKey);
+          if (saved !== null) return validateTransactions(JSON.parse(saved));
+          if (localStorage.getItem(clearedKey) === "true") return [];
+        } catch {
+          showToast("Data lokal tidak dapat dibaca. Periksa file JSON cadangan sebelum mengedit lembar kerja.");
+        }
+        return sampleTransactions;
+      }
+
+      let transactions = loadTransactions();
+
+      function persistTransactions() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(transactions));
+          localStorage.removeItem(clearedKey);
+          storageWarningShown = false;
+          return true;
+        } catch {
+          if (!storageWarningShown) {
+            showToast("Penyimpanan otomatis tidak tersedia. Unduh file JSON agar perubahanmu tetap aman.");
+            storageWarningShown = true;
+          }
+          return false;
+        }
+      }
+
+      function renderLedger({ persist = true } = {}) {
         const body = $("#ledger-body");
         body.replaceChildren();
         transactions.forEach((transaction, index) => {
@@ -372,14 +440,14 @@
             <td><button class="remove-row" type="button" aria-label="Hapus transaksi ${index + 1}" data-remove="${index}">×</button></td>`;
           body.append(row);
         });
-        updateLedger();
+        updateLedger({ persist });
       }
 
       function escapeHTML(value) {
         return String(value).replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
       }
 
-      function updateLedger() {
+      function updateLedger({ persist = true } = {}) {
         const income = transactions.filter(item => item.category === "Pemasukan").reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
         const expense = transactions.filter(item => item.category === "Pengeluaran").reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
         const net = income - expense;
@@ -406,6 +474,7 @@
           $("#sheet-recommendation").innerHTML = `${tip} Saran ini dihitung langsung dari transaksi di lembar kerja.`;
           setText("#sheet-formula-note", `Pemasukan ${money(income)} − pengeluaran ${money(expense)} = laba ${money(net)}.`);
         }
+        if (persist) persistTransactions();
       }
 
       $("#ledger-body").addEventListener("input", event => {
@@ -437,8 +506,70 @@
       });
       $("#reset-sheet").addEventListener("click", () => {
         transactions = [];
-        renderLedger();
-        showToast("Lembar kerja dikosongkan.");
+        renderLedger({ persist: false });
+        if (persistTransactions()) showToast("Lembar kerja dikosongkan.");
+      });
+      $("#save-json").addEventListener("click", () => {
+        const worksheet = {
+          app: "WorksheetPro",
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          transactions
+        };
+        const blob = new Blob([JSON.stringify(worksheet, null, 2)], { type: "application/json;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `worksheetpro-${new Date().toISOString().slice(0, 10)}.json`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 0);
+        showToast("File WorksheetPro berhasil disimpan.");
+      });
+      $("#open-json").addEventListener("click", () => $("#import-json").click());
+      $("#import-json").addEventListener("change", async event => {
+        const file = event.target.files[0];
+        event.target.value = "";
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) {
+          showToast("Ukuran file terlalu besar. Pilih file JSON maksimal 5 MB.");
+          return;
+        }
+        try {
+          let worksheet;
+          try {
+            worksheet = JSON.parse(await file.text());
+          } catch {
+            throw new Error("File tidak dapat dibaca. Pastikan isinya adalah JSON yang valid.");
+          }
+          if (!worksheet || typeof worksheet !== "object" || Array.isArray(worksheet) || worksheet.app !== "WorksheetPro") {
+            throw new Error("File ini bukan file WorksheetPro. Pilih file JSON yang diekspor dari aplikasi.");
+          }
+          if (worksheet.version !== 1) {
+            throw new Error("Versi file tidak didukung. Ekspor ulang file dari WorksheetPro versi terbaru.");
+          }
+          if (!Object.prototype.hasOwnProperty.call(worksheet, "transactions")) {
+            throw new Error("File WorksheetPro tidak berisi data transaksi.");
+          }
+          const importedTransactions = validateTransactions(worksheet.transactions);
+          transactions = importedTransactions;
+          renderLedger({ persist: false });
+          if (persistTransactions()) showToast(`${transactions.length} transaksi berhasil dibuka.`);
+        } catch (error) {
+          showToast(error instanceof Error ? error.message : "File tidak dapat dibuka. Periksa format JSON lalu coba lagi.");
+        }
+      });
+      $("#delete-saved-data").addEventListener("click", () => {
+        if (!window.confirm("Hapus semua transaksi tersimpan di perangkat ini? Tindakan ini tidak dapat dibatalkan.")) return;
+        transactions = [];
+        renderLedger({ persist: false });
+        try {
+          localStorage.setItem(clearedKey, "true");
+          localStorage.removeItem(storageKey);
+          storageWarningShown = false;
+          showToast("Data tersimpan di perangkat ini berhasil dihapus.");
+        } catch {
+          if (persistTransactions()) showToast("Data transaksi dikosongkan dan status kosong disimpan di perangkat.");
+          else showToast("Lembar dikosongkan, tetapi penyimpanan lokal tidak dapat diakses.");
+        }
       });
       $("#export-csv").addEventListener("click", () => {
         const rows = [["Tanggal", "Deskripsi", "Kategori", "Jumlah (Rp)"], ...transactions.map(item => [item.date, item.description, item.category, item.amount])];
@@ -450,7 +581,7 @@
         URL.revokeObjectURL(link.href);
         showToast("File CSV berhasil diunduh.");
       });
-      renderLedger();
+      renderLedger({ persist: false });
 
       const plIds = ["pl-revenue", "pl-other", "pl-cogs", "pl-operating", "pl-marketing", "pl-other-cost", "pl-tax"];
       function calculateProfitLoss() {
