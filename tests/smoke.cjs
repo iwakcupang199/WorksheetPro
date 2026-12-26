@@ -33,6 +33,29 @@ const server = http.createServer((req, res) => {
       }
     }
 
+    await page.locator('.nav-link[data-page="beranda"]').click();
+    if (!(await page.locator("#save-json").innerText()).includes("Simpan JSON")) throw new Error("Aksi simpan JSON tidak diberi label jelas");
+    if (!(await page.locator("#open-json").innerText()).includes("Buka JSON")) throw new Error("Aksi buka JSON tidak diberi label jelas");
+    if (!(await page.locator("#open-excel").innerText()).includes("Buka Excel")) throw new Error("Aksi buka Excel tidak tersedia di dashboard");
+    if (!(await page.locator("#export-xlsx-sheet").innerText()).includes("Simpan Excel")) throw new Error("Aksi simpan Excel tidak diberi label jelas");
+    const ledgerBook = XLSX.utils.book_new();
+    const ledgerSheet = XLSX.utils.aoa_to_sheet([
+      ["WorksheetPro"], ["Laporan transaksi"], [],
+      ["No.","Tanggal","Deskripsi","Kategori","Jumlah (Rp)"],
+      [1,"2026-12-01","Penjualan uji","Pemasukan",125000],
+      [2,"2026-12-02","Belanja bahan","Pengeluaran",25000]
+    ]);
+    XLSX.utils.book_append_sheet(ledgerBook, ledgerSheet, "Transaksi");
+    const ledgerBuffer = XLSX.write(ledgerBook, {type:"buffer",bookType:"xlsx"});
+    page.once("dialog", dialog => dialog.accept());
+    await page.locator("#open-excel").click();
+    await page.locator("#import-excel-sheet").setInputFiles({name:"transaksi-uji.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:ledgerBuffer});
+    await page.waitForFunction(() => document.querySelectorAll("#ledger-body tr").length === 2);
+    if (!(await page.locator("#ledger-body").innerText()).includes("Penjualan uji")) throw new Error("Impor Excel transaksi tidak terbaca");
+    await page.reload();
+    await page.evaluate(() => localStorage.removeItem("worksheetpro.transactions.v1"));
+    await page.reload();
+
     await page.locator('.nav-link[data-page="produk"]').click();
     if (!(await page.locator("#import-products-button").isVisible())) throw new Error("Tombol Impor Excel tidak tampil di halaman Produk & Stok");
     await page.waitForFunction(() => !!window.XLSX, null, { timeout: 20000 });
@@ -122,7 +145,7 @@ const server = http.createServer((req, res) => {
     if ((await page.locator("#calc-value").innerText()).trim() !== "5") throw new Error("Kalkulator aritmatika tidak sesuai");
 
     if (errors.length) throw new Error("Browser error: " + errors.join(" | "));
-    console.log("PASS: navigasi, impor Excel 8 produk, status stok dari impor, persistensi impor, CRUD produk, stok menipis/habis, aksi atur stok, status aman, pencarian, kalkulator, tanpa page error.");
+    console.log("PASS: navigasi, pemisahan aksi JSON/Excel dashboard, impor Excel transaksi, impor Excel 8 produk, status stok dari impor, persistensi impor, CRUD produk, stok menipis/habis, aksi atur stok, status aman, pencarian, kalkulator, tanpa page error.");
   } finally {
     if (browser) await browser.close();
     server.close();
