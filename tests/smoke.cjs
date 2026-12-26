@@ -2,6 +2,7 @@ const { chromium } = require("playwright");
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
+const XLSX = require("xlsx");
 
 const root = path.resolve(__dirname, "..");
 const server = http.createServer((req, res) => {
@@ -32,6 +33,32 @@ const server = http.createServer((req, res) => {
       }
     }
 
+    await page.locator('.nav-link[data-page="produk"]').click();
+    await page.waitForFunction(() => !!window.XLSX, null, { timeout: 20000 });
+    const importRows = [
+      ["Kopi Susu Gula Aren 250ml","KOP-001","Minuman",8000,15000,24,5],
+      ["Es Teh Lemon 500ml","TEH-001","Minuman",4000,9000,18,5],
+      ["Brownies Cokelat","BRW-001","Makanan",12000,22000,3,5],
+      ["Roti Cokelat","ROT-001","Makanan",5000,10000,0,4],
+      ["Keripik Pisang 100gr","KRP-001","Camilan",7000,12000,15,5],
+      ["Cookies Matcha","CKS-001","Camilan",9000,16000,2,5],
+      ["Air Mineral 600ml","AM-001","Minuman",2500,5000,36,10],
+      ["Paket Snack Hemat","SNK-001","Paket",15000,25000,8,3]
+    ];
+    const importBook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(importBook, XLSX.utils.aoa_to_sheet([["Nama Produk","SKU","Kategori","Modal per Unit","Harga Jual","Stok Saat Ini","Batas Minimum Stok"], ...importRows]), "Produk");
+    const importBuffer = XLSX.write(importBook, {type:"buffer",bookType:"xlsx"});
+    await page.locator("#import-products-file").setInputFiles({name:"contoh_produk_worksheetpro.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:importBuffer});
+    await page.locator("#product-body").getByText("Kopi Susu Gula Aren 250ml").waitFor();
+    if ((await page.locator("#product-count").innerText()).trim() !== "8") throw new Error("Impor Excel tidak memasukkan 8 produk");
+    if ((await page.locator("#low-stock-count").innerText()).trim() !== "2") throw new Error("Status stok menipis hasil impor tidak sesuai");
+    if ((await page.locator("#out-stock-count").innerText()).trim() !== "1") throw new Error("Status stok habis hasil impor tidak sesuai");
+    await page.reload();
+    await page.locator('.nav-link[data-page="produk"]').click();
+    await page.locator("#product-body").getByText("Kopi Susu Gula Aren 250ml").waitFor();
+    if ((await page.locator("#product-count").innerText()).trim() !== "8") throw new Error("Data hasil impor Excel tidak tersimpan setelah reload");
+    await page.evaluate(() => localStorage.removeItem("worksheetpro.products.v1"));
+    await page.reload();
     await page.locator('.nav-link[data-page="produk"]').click();
     await page.locator("#product-name").fill("Produk Uji");
     await page.locator("#product-sku").fill("TEST-01");
@@ -94,7 +121,7 @@ const server = http.createServer((req, res) => {
     if ((await page.locator("#calc-value").innerText()).trim() !== "5") throw new Error("Kalkulator aritmatika tidak sesuai");
 
     if (errors.length) throw new Error("Browser error: " + errors.join(" | "));
-    console.log("PASS: navigasi, CRUD produk, stok menipis, stok habis, aksi atur stok, status aman, persistensi, pencarian, laba-rugi, persentase, markup, aritmatika, tanpa page error.");
+    console.log("PASS: navigasi, impor Excel 8 produk, status stok dari impor, persistensi impor, CRUD produk, stok menipis/habis, aksi atur stok, status aman, pencarian, kalkulator, tanpa page error.");
   } finally {
     if (browser) await browser.close();
     server.close();
