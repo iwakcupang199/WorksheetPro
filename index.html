@@ -167,6 +167,9 @@
     .key.operator { color: var(--green); background: #f5faf6; }
     .key.equals { border-color: var(--green); background: var(--green); color: white; }
     .key.clear { color: var(--red); }
+    .badge { display:inline-flex; align-items:center; padding:4px 7px; border-radius:999px; font-size:9px; font-weight:700; white-space:nowrap; }
+    .badge.success { background:#e9f4ed; color:#176541; }
+    .badge.warning { background:#fff3e6; color:#9b5b1d; }
     .notice { margin-top: 15px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: #78827b; font-size: 10px; line-height: 1.6; }
     .notice strong { color: #47574d; }
     .mobile-brand { display: none; }
@@ -394,7 +397,7 @@
       };
       $("#today-label").textContent = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" }).format(new Date());
 
-      const pageNames = { beranda: "Spreadsheet", "laba-rugi": "Laba & rugi", persentase: "Persentase", bisnis: "Alat bisnis", aritmatika: "Kalkulator" };
+      const pageNames = { beranda: "Spreadsheet", "laba-rugi": "Laba & rugi", persentase: "Persentase", bisnis: "Alat bisnis", produk: "Produk & stok", aritmatika: "Kalkulator" };
       $$(".nav-link").forEach(button => button.addEventListener("click", () => {
         const name = button.dataset.page;
         $$(".nav-link").forEach(link => link.classList.toggle("active", link === button));
