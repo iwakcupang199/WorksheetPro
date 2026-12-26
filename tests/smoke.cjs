@@ -34,6 +34,7 @@ const server = http.createServer((req, res) => {
     }
 
     await page.locator('.nav-link[data-page="produk"]').click();
+    if (!(await page.locator("#import-products-button").isVisible())) throw new Error("Tombol Impor Excel tidak tampil di halaman Produk & Stok");
     await page.waitForFunction(() => !!window.XLSX, null, { timeout: 20000 });
     const importRows = [
       ["Kopi Susu Gula Aren 250ml","KOP-001","Minuman",8000,15000,24,5],
