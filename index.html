@@ -1288,6 +1288,22 @@
       $("#cancel-product-edit").addEventListener("click", resetProductForm);
       productFields.filter(id => id === "product-cost" || id === "product-price").forEach(id => $("#" + id).addEventListener("input", updateProductPreview));
       $("#product-search").addEventListener("input", renderProducts);
+      $("#stock-alert-list").addEventListener("click", event => {
+        const edit = event.target.closest("[data-product-edit]");
+        if (!edit) return;
+        const p = products.find(item => item.id === edit.dataset.productEdit);
+        if (!p) return;
+        editingProductId = p.id;
+        $("#product-name").value = p.name; $("#product-sku").value = p.sku;
+        $("#product-category").value = p.category; $("#product-cost").value = p.cost;
+        $("#product-price").value = p.price; $("#product-stock").value = p.stock;
+        $("#product-min-stock").value = p.minStock;
+        $("#product-form-title").textContent = "Edit produk";
+        $("#save-product").textContent = "Simpan perubahan";
+        $("#cancel-product-edit").hidden = false;
+        updateProductPreview(); $("#product-name").focus();
+        document.querySelector("#page-produk .split-layout").scrollIntoView({behavior:"smooth",block:"start"});
+      });
       $("#product-body").addEventListener("click", event => {
         const edit = event.target.closest("[data-product-edit]");
         const remove = event.target.closest("[data-product-delete]");
