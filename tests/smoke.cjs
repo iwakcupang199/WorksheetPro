@@ -41,7 +41,7 @@ const server = http.createServer((req, res) => {
     await page.locator("#product-stock").fill("3");
     await page.locator("#product-min-stock").fill("5");
     await page.locator("#save-product").click();
-    await page.getByText("Produk Uji").waitFor();
+    await page.locator("#product-body").getByText("Produk Uji").waitFor();
     if (!(await page.locator("#low-stock-count").innerText()).includes("1")) throw new Error("Peringatan stok menipis tidak terhitung");
     if (!(await page.locator("#stock-alert-list").innerText()).includes("Stok menipis")) throw new Error("Panel peringatan stok menipis tidak tampil");
     if (!(await page.locator("#stock-value").innerText()).includes("30.000")) throw new Error("Nilai modal stok tidak sesuai");
@@ -61,7 +61,7 @@ const server = http.createServer((req, res) => {
 
     await page.reload();
     await page.locator('.nav-link[data-page="produk"]').click();
-    await page.getByText("Produk Uji").waitFor();
+    await page.locator("#product-body").getByText("Produk Uji").waitFor();
     await page.locator("#product-search").fill("tidak-ada");
     if (!(await page.locator("#product-empty-state").innerText()).includes("tidak ditemukan")) throw new Error("Pencarian produk gagal");
     await page.locator("#product-search").fill("");
