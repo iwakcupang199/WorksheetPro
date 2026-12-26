@@ -170,6 +170,7 @@
     .badge { display:inline-flex; align-items:center; padding:4px 7px; border-radius:999px; font-size:9px; font-weight:700; white-space:nowrap; }
     .badge.success { background:#e9f4ed; color:#176541; }
     .badge.warning { background:#fff3e6; color:#9b5b1d; }
+    .badge.danger { background:#fff0ee; color:#b34439; }
     .notice { margin-top: 15px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: #78827b; font-size: 10px; line-height: 1.6; }
     .notice strong { color: #47574d; }
     .mobile-brand { display: none; }
@@ -274,6 +275,10 @@
 
         <section class="page" id="page-laba-rugi">
           <div class="page-heading"><div><p class="eyebrow">Ringkasan usaha</p><h1>Kalkulator laba &amp; rugi</h1><p class="subtitle">Masukkan angka bisnismu untuk melihat hasil dan memahami tiap komponen.</p></div><div class="export-actions"><button class="button" id="export-pdf-report">Download PDF</button><button class="button" id="export-xlsx-report">Export Excel (.xlsx)</button></div></div>
+          <section class="panel" id="stock-alert-panel" style="margin-bottom:15px">
+            <div class="panel-head"><div><h2 class="panel-title">Peringatan persediaan</h2><p class="panel-caption">Daftar produk yang perlu segera direstok.</p></div><span class="badge warning" id="stock-alert-total">0 peringatan</span></div>
+            <div id="stock-alert-list" style="padding:14px 18px;color:#78827b;font-size:11px" aria-live="polite">Belum ada peringatan stok.</div>
+          </section>
           <div class="split-layout">
             <section class="panel form-panel">
               <div class="form-section"><h2>Pemasukan</h2><div class="field-grid">
@@ -326,6 +331,7 @@
             <article class="metric"><div class="metric-label">Total unit stok</div><div class="metric-value" id="stock-units">0</div><div class="metric-note">Seluruh unit persediaan</div></article>
             <article class="metric"><div class="metric-label">Nilai modal stok</div><div class="metric-value" id="stock-value">Rp0</div><div class="metric-note">Jumlah stok × modal per unit</div></article>
             <article class="metric"><div class="metric-label">Stok menipis</div><div class="metric-value" id="low-stock-count">0</div><div class="metric-note">Stok sama dengan atau di bawah batas minimum</div></article>
+            <article class="metric"><div class="metric-label">Stok habis</div><div class="metric-value" id="out-stock-count">0</div><div class="metric-note">Produk dengan persediaan 0 unit</div></article>
           </div>
           <div class="split-layout">
             <section class="panel form-panel">
@@ -1235,8 +1241,11 @@
         const query = $("#product-search").value.trim().toLocaleLowerCase("id-ID");
         const visible = products.filter(p => [p.name, p.sku, p.category].join(" ").toLocaleLowerCase("id-ID").includes(query));
         $("#product-body").innerHTML = visible.map(p => {
-          const low = p.stock <= p.minStock;
-          return `<tr><td><strong>${escapeHTML(p.name)}</strong><div class="metric-note">${escapeHTML(p.sku || "Tanpa SKU")}</div></td><td>${escapeHTML(p.category || "Umum")}</td><td class="row-total">${money(p.cost)}</td><td class="row-total">${money(p.price)}</td><td class="row-total">${number.format(p.stock)}</td><td><span class="badge ${low ? "warning" : "success"}">${low ? "Perlu restok" : "Tersedia"}</span></td><td><button class="button" data-product-edit="${p.id}" type="button">Edit</button> <button class="danger-action" data-product-delete="${p.id}" type="button">Hapus</button></td></tr>`;
+          const out = p.stock <= 0;
+          const low = !out && p.stock <= p.minStock;
+          const status = out ? "Habis" : low ? "Stok menipis" : "Tersedia";
+          const badge = out ? "danger" : low ? "warning" : "success";
+          return `<tr><td><strong>${escapeHTML(p.name)}</strong><div class="metric-note">${escapeHTML(p.sku || "Tanpa SKU")}</div></td><td>${escapeHTML(p.category || "Umum")}</td><td class="row-total">${money(p.cost)}</td><td class="row-total">${money(p.price)}</td><td class="row-total">${number.format(p.stock)}</td><td><span class="badge ${badge}">${status}</span></td><td><button class="button" data-product-edit="${p.id}" type="button">Edit</button> <button class="danger-action" data-product-delete="${p.id}" type="button">Hapus</button></td></tr>`;
         }).join("");
         const units = products.reduce((sum, p) => sum + p.stock, 0);
         const value = products.reduce((sum, p) => sum + p.stock * p.cost, 0);
@@ -1245,7 +1254,18 @@
         setText("#stock-units", number.format(units));
         setText("#stock-value", money(value));
         setText("#stock-sale-value", money(saleValue));
-        setText("#low-stock-count", number.format(products.filter(p => p.stock <= p.minStock).length));
+        const outOfStock = products.filter(p => p.stock <= 0);
+        const lowStock = products.filter(p => p.stock > 0 && p.stock <= p.minStock);
+        setText("#low-stock-count", number.format(lowStock.length));
+        setText("#out-stock-count", number.format(outOfStock.length));
+        const alerts = [
+          ...outOfStock.map(p => ({...p, alertType:"danger", alertText:"Stok habis"})),
+          ...lowStock.map(p => ({...p, alertType:"warning", alertText:"Stok menipis"}))
+        ];
+        setText("#stock-alert-total", `${alerts.length} peringatan`);
+        $("#stock-alert-list").innerHTML = alerts.length
+          ? alerts.map(p => `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #f0f2ef"><div><strong style="color:#344139">${escapeHTML(p.name)}</strong><div class="metric-note">${p.alertType === "danger" ? "Persediaan sudah kosong" : `Di bawah batas minimum ${number.format(p.minStock)} unit`}</div></div><div style="display:flex;align-items:center;gap:10px"><span class="badge ${p.alertType === "danger" ? "danger" : "warning"}">${p.alertText}: ${number.format(p.stock)}</span><button class="button" type="button" data-product-edit="${p.id}">Atur stok</button></div></div>`).join("")
+          : `<span class="badge success">Aman</span> Semua produk memiliki stok di atas batas minimum.`;
         setText("#product-empty-state", visible.length ? `Menampilkan ${visible.length} dari ${products.length} produk.` : query ? "Produk tidak ditemukan." : "Belum ada produk. Tambahkan produk pertama melalui formulir.");
       }
       $("#save-product").addEventListener("click", () => {
