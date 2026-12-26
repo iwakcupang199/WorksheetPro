@@ -236,6 +236,7 @@
         <button class="nav-link" data-page="laba-rugi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 6-7"/><path d="M16 6h4v4"/></svg>Laba &amp; rugi</button>
         <button class="nav-link" data-page="persentase"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="7.5" cy="7.5" r="3.5"/><circle cx="16.5" cy="16.5" r="3.5"/><path d="m19 5-14 14"/></svg>Persentase</button>
         <button class="nav-link" data-page="bisnis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7.5h16v13H4z"/><path d="M8 7.5V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2.5M4 12h16M10 12v2h4v-2"/></svg>Alat bisnis</button>
+        <button class="nav-link" data-page="produk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16v14H4z"/><path d="m4 7 2-4h12l2 4M9 11h6"/></svg>Produk & stok</button>
         <button class="nav-link" data-page="aritmatika"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="2.5" width="16" height="19" rx="3"/><path d="M8 7h8M8 11h2m4 0h2M8 15h2m4 0h2m-8 4h2m4 0h2"/></svg>Kalkulator</button>
       </nav>
       <div class="sidebar-bottom">
@@ -313,6 +314,43 @@
             <article class="panel tool-card"><h2>Margin keuntungan</h2><p class="card-description">Lihat bagian laba dari harga jual, bukan dari modal.</p><div class="field-grid"><div class="field full"><label for="margin-cost">Modal / total biaya</label><div class="input-shell"><span class="input-prefix">Rp</span><input id="margin-cost" type="number" value="80000" min="0" step="any" inputmode="decimal"></div></div><div class="field full"><label for="margin-sale">Harga jual</label><div class="input-shell"><span class="input-prefix">Rp</span><input id="margin-sale" type="number" value="120000" min="0" step="any" inputmode="decimal"></div></div></div><div class="mini-result"><span>Margin keuntungan</span><strong id="margin-result">33,3%</strong></div><p class="mini-explain" id="margin-explain">Laba Rp40.000 ÷ harga jual Rp120.000.</p></article>
           </div>
           <div class="notice"><strong>Markup ≠ margin.</strong> Markup menggunakan modal sebagai pembagi; margin menggunakan harga jual. Pajak pada kalkulator ini hanya estimasi matematika, bukan saran pajak.</div>
+        </section>
+
+        <section class="page" id="page-produk">
+          <div class="page-heading"><div><p class="eyebrow">Operasional UMKM</p><h1>Produk & stok</h1><p class="subtitle">Catat produk, pantau persediaan, dan ketahui nilai modal stok yang tersedia.</p></div></div>
+          <div class="metrics">
+            <article class="metric"><div class="metric-label">Jumlah produk</div><div class="metric-value" id="product-count">0</div><div class="metric-note">Produk aktif tercatat</div></article>
+            <article class="metric"><div class="metric-label">Total unit stok</div><div class="metric-value" id="stock-units">0</div><div class="metric-note">Seluruh unit persediaan</div></article>
+            <article class="metric"><div class="metric-label">Nilai modal stok</div><div class="metric-value" id="stock-value">Rp0</div><div class="metric-note">Jumlah stok × modal per unit</div></article>
+            <article class="metric"><div class="metric-label">Stok menipis</div><div class="metric-value" id="low-stock-count">0</div><div class="metric-note">Stok sama dengan atau di bawah batas minimum</div></article>
+          </div>
+          <div class="split-layout">
+            <section class="panel form-panel">
+              <div class="form-section"><h2 id="product-form-title">Tambah produk</h2><div class="field-grid">
+                <div class="field full"><label for="product-name">Nama produk</label><div class="input-shell"><input id="product-name" type="text" maxlength="80" placeholder="Contoh: Kopi susu 250 ml"></div></div>
+                <div class="field"><label for="product-sku">Kode / SKU (opsional)</label><div class="input-shell"><input id="product-sku" type="text" maxlength="30" placeholder="KOPI-001"></div></div>
+                <div class="field"><label for="product-category">Kategori</label><div class="input-shell"><input id="product-category" type="text" maxlength="40" placeholder="Minuman"></div></div>
+                <div class="field"><label for="product-cost">Modal per unit (Rp)</label><div class="input-shell"><input id="product-cost" type="number" min="0" step="1" inputmode="numeric" placeholder="10000"></div></div>
+                <div class="field"><label for="product-price">Harga jual (Rp)</label><div class="input-shell"><input id="product-price" type="number" min="0" step="1" inputmode="numeric" placeholder="15000"></div></div>
+                <div class="field"><label for="product-stock">Stok saat ini</label><div class="input-shell"><input id="product-stock" type="number" min="0" step="1" inputmode="numeric" placeholder="20"></div></div>
+                <div class="field"><label for="product-min-stock">Batas minimum stok</label><div class="input-shell"><input id="product-min-stock" type="number" min="0" step="1" inputmode="numeric" placeholder="5"></div></div>
+                <div class="field full"><div class="export-actions"><button class="button primary" id="save-product" type="button">Simpan produk</button><button class="button" id="cancel-product-edit" type="button" hidden>Batal edit</button></div></div>
+              </div></div>
+              <p class="mini-explain">Data produk tersimpan di browser perangkat ini. Ekspor cadangan secara berkala melalui menu Spreadsheet.</p>
+            </section>
+            <aside class="panel form-panel">
+              <h2 style="margin:0 0 10px;font-size:13px">Ringkasan harga</h2>
+              <div class="detail-row"><span>Potensi laba per unit</span><strong id="product-unit-profit">Rp0</strong></div>
+              <div class="detail-row"><span>Margin per unit</span><strong id="product-unit-margin">0%</strong></div>
+              <div class="detail-row"><span>Nilai jual seluruh stok</span><strong id="stock-sale-value">Rp0</strong></div>
+              <div class="explanation">Nilai stok dihitung dari modal per unit dikalikan jumlah stok. Angka ini membantu pemantauan internal dan bukan pengganti pencatatan akuntansi.</div>
+            </aside>
+          </div>
+          <section class="panel" style="margin-top:15px">
+            <div class="panel-head"><div><h2 class="panel-title">Daftar produk</h2><p class="panel-caption">Ubah data atau hapus produk yang sudah tidak dijual.</p></div><div class="field" style="min-width:160px"><input class="cell-input" id="product-search" type="search" placeholder="Cari produk..." aria-label="Cari produk"></div></div>
+            <div class="table-wrap"><table aria-label="Daftar produk dan stok"><thead><tr><th>Produk</th><th>Kategori</th><th style="text-align:right">Modal</th><th style="text-align:right">Harga jual</th><th style="text-align:right">Stok</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="product-body"></tbody></table></div>
+            <div class="table-footer"><span class="footer-total" id="product-empty-state">Belum ada produk. Tambahkan produk pertama melalui formulir.</span><span class="footer-total">Data tersimpan otomatis</span></div>
+          </section>
         </section>
 
         <section class="page" id="page-aritmatika">
@@ -1156,6 +1194,101 @@
       }
       percentageInputs.forEach(id => $(`#${id}`).addEventListener("input", calculatePercentage));
       calculatePercentage();
+
+      const productStorageKey = "worksheetpro.products.v1";
+      let products = [];
+      let editingProductId = null;
+      const productFields = ["product-name", "product-sku", "product-category", "product-cost", "product-price", "product-stock", "product-min-stock"];
+      function loadProducts() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(productStorageKey) || "[]");
+          products = Array.isArray(saved) ? saved.filter(item => item && typeof item.id === "string" && typeof item.name === "string") : [];
+        } catch (error) { products = []; }
+      }
+      function saveProducts() {
+        try { localStorage.setItem(productStorageKey, JSON.stringify(products)); }
+        catch (error) { showToast("Penyimpanan penuh atau tidak tersedia. Ekspor cadangan data."); }
+      }
+      function resetProductForm() {
+        productFields.forEach(id => { $("#" + id).value = ""; });
+        editingProductId = null;
+        $("#product-form-title").textContent = "Tambah produk";
+        $("#save-product").textContent = "Simpan produk";
+        $("#cancel-product-edit").hidden = true;
+        updateProductPreview();
+      }
+      function productNumber(id) {
+        const value = Number($("#" + id).value);
+        return Number.isFinite(value) && value >= 0 ? value : 0;
+      }
+      function updateProductPreview() {
+        const cost = productNumber("product-cost");
+        const price = productNumber("product-price");
+        const profit = price - cost;
+        setText("#product-unit-profit", money(profit));
+        setText("#product-unit-margin", price > 0 ? number.format(profit / price * 100) + "%" : "0%");
+      }
+      function renderProducts() {
+        const query = $("#product-search").value.trim().toLocaleLowerCase("id-ID");
+        const visible = products.filter(p => [p.name, p.sku, p.category].join(" ").toLocaleLowerCase("id-ID").includes(query));
+        $("#product-body").innerHTML = visible.map(p => {
+          const low = p.stock <= p.minStock;
+          return `<tr><td><strong>${escapeHTML(p.name)}</strong><div class="metric-note">${escapeHTML(p.sku || "Tanpa SKU")}</div></td><td>${escapeHTML(p.category || "Umum")}</td><td class="row-total">${money(p.cost)}</td><td class="row-total">${money(p.price)}</td><td class="row-total">${number.format(p.stock)}</td><td><span class="badge ${low ? "warning" : "success"}">${low ? "Perlu restok" : "Tersedia"}</span></td><td><button class="button" data-product-edit="${p.id}" type="button">Edit</button> <button class="danger-action" data-product-delete="${p.id}" type="button">Hapus</button></td></tr>`;
+        }).join("");
+        const units = products.reduce((sum, p) => sum + p.stock, 0);
+        const value = products.reduce((sum, p) => sum + p.stock * p.cost, 0);
+        const saleValue = products.reduce((sum, p) => sum + p.stock * p.price, 0);
+        setText("#product-count", number.format(products.length));
+        setText("#stock-units", number.format(units));
+        setText("#stock-value", money(value));
+        setText("#stock-sale-value", money(saleValue));
+        setText("#low-stock-count", number.format(products.filter(p => p.stock <= p.minStock).length));
+        setText("#product-empty-state", visible.length ? `Menampilkan ${visible.length} dari ${products.length} produk.` : query ? "Produk tidak ditemukan." : "Belum ada produk. Tambahkan produk pertama melalui formulir.");
+      }
+      $("#save-product").addEventListener("click", () => {
+        const name = $("#product-name").value.trim();
+        const values = {
+          name, sku: $("#product-sku").value.trim(), category: $("#product-category").value.trim(),
+          cost: productNumber("product-cost"), price: productNumber("product-price"),
+          stock: Math.floor(productNumber("product-stock")), minStock: Math.floor(productNumber("product-min-stock"))
+        };
+        if (!name) { showToast("Nama produk wajib diisi."); $("#product-name").focus(); return; }
+        if (values.price < values.cost) {
+          const confirmBelowCost = window.confirm("Harga jual lebih rendah daripada modal. Simpan sebagai produk rugi?");
+          if (!confirmBelowCost) return;
+        }
+        if (editingProductId) products = products.map(p => p.id === editingProductId ? {...p, ...values} : p);
+        else products.push({id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2), ...values});
+        saveProducts(); renderProducts(); resetProductForm();
+        showToast("Produk berhasil disimpan.");
+      });
+      $("#cancel-product-edit").addEventListener("click", resetProductForm);
+      productFields.filter(id => id === "product-cost" || id === "product-price").forEach(id => $("#" + id).addEventListener("input", updateProductPreview));
+      $("#product-search").addEventListener("input", renderProducts);
+      $("#product-body").addEventListener("click", event => {
+        const edit = event.target.closest("[data-product-edit]");
+        const remove = event.target.closest("[data-product-delete]");
+        if (edit) {
+          const p = products.find(item => item.id === edit.dataset.productEdit);
+          if (!p) return;
+          editingProductId = p.id;
+          $("#product-name").value = p.name; $("#product-sku").value = p.sku;
+          $("#product-category").value = p.category; $("#product-cost").value = p.cost;
+          $("#product-price").value = p.price; $("#product-stock").value = p.stock;
+          $("#product-min-stock").value = p.minStock;
+          $("#product-form-title").textContent = "Edit produk";
+          $("#save-product").textContent = "Simpan perubahan";
+          $("#cancel-product-edit").hidden = false;
+          updateProductPreview(); $("#product-name").focus();
+        } else if (remove) {
+          const p = products.find(item => item.id === remove.dataset.productDelete);
+          if (p && window.confirm(`Hapus produk "${p.name}" dari daftar?`)) {
+            products = products.filter(item => item.id !== p.id);
+            saveProducts(); renderProducts(); showToast("Produk dihapus.");
+          }
+        }
+      });
+      loadProducts(); renderProducts(); updateProductPreview();
 
       let calcCurrent = "0";
       let calcStored = null;
