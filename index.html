@@ -356,7 +356,7 @@
             </aside>
           </div>
           <section class="panel" style="margin-top:15px">
-            <div class="panel-head"><div><h2 class="panel-title">Daftar produk</h2><p class="panel-caption">Ubah data atau hapus produk yang sudah tidak dijual.</p></div><div class="field" style="min-width:160px"><input class="cell-input" id="product-search" type="search" placeholder="Cari produk..." aria-label="Cari produk"></div></div>
+            <div class="panel-head"><div><h2 class="panel-title">Daftar produk</h2><p class="panel-caption">Ubah data, impor Excel, atau hapus produk yang sudah tidak dijual.</p></div><div class="file-actions"><button class="button" id="import-products-button" type="button">Impor Excel</button><input id="import-products-file" type="file" accept=".xlsx,.xls" hidden><input class="cell-input" id="product-search" type="search" placeholder="Cari produk..." aria-label="Cari produk" style="min-width:150px"></div></div><p id="product-import-help" class="panel-caption" style="padding:0 18px 10px">Format kolom: Nama Produk, SKU, Kategori, Modal per Unit, Harga Jual, Stok Saat Ini, Batas Minimum Stok.</p>
             <div class="table-wrap"><table aria-label="Daftar produk dan stok"><thead><tr><th>Produk</th><th>Kategori</th><th style="text-align:right">Modal</th><th style="text-align:right">Harga jual</th><th style="text-align:right">Stok</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="product-body"></tbody></table></div>
             <div class="table-footer"><span class="footer-total" id="product-empty-state">Belum ada produk. Tambahkan produk pertama melalui formulir.</span><span class="footer-total">Data tersimpan otomatis</span></div>
           </section>
@@ -381,6 +381,7 @@
     </main>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
     (() => {
       "use strict";
@@ -1268,6 +1269,50 @@
           : `<span class="badge success">Aman</span> Semua produk memiliki stok di atas batas minimum.`;
         setText("#product-empty-state", visible.length ? `Menampilkan ${visible.length} dari ${products.length} produk.` : query ? "Produk tidak ditemukan." : "Belum ada produk. Tambahkan produk pertama melalui formulir.");
       }
+      $("#import-products-button").addEventListener("click", () => $("#import-products-file").click());
+      $("#import-products-file").addEventListener("change", async event => {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        try {
+          if (!window.XLSX) throw new Error("Pembaca Excel belum termuat. Periksa koneksi internet lalu muat ulang halaman.");
+          const workbook = XLSX.read(await file.arrayBuffer(), {type:"array"});
+          const sheet = workbook.Sheets["Produk"] || workbook.Sheets[workbook.SheetNames[0]];
+          if (!sheet) throw new Error("Sheet produk tidak ditemukan.");
+          const rows = XLSX.utils.sheet_to_json(sheet, {defval:"", raw:true});
+          if (!rows.length) throw new Error("File Excel tidak berisi data produk.");
+          const required = ["Nama Produk","SKU","Kategori","Modal per Unit","Harga Jual","Stok Saat Ini","Batas Minimum Stok"];
+          const headers = Object.keys(rows[0]);
+          const missing = required.filter(key => !headers.includes(key));
+          if (missing.length) throw new Error("Kolom wajib tidak ditemukan: " + missing.join(", "));
+          const toNumber = (value, label, rowNo) => {
+            const normalized = typeof value === "string" ? Number(value.replace(/[^0-9,.-]/g,"").replace(/\.(?=\d{3}(?:\D|$))/g,"").replace(",", ".")) : Number(value || 0);
+            if (!Number.isFinite(normalized) || normalized < 0) throw new Error(label + " pada baris " + rowNo + " harus berupa angka >= 0.");
+            return normalized;
+          };
+          const imported = rows.map((row, index) => {
+            const rowNo = index + 2;
+            const name = String(row["Nama Produk"] || "").trim();
+            if (!name) throw new Error("Nama Produk wajib diisi pada baris " + rowNo + ".");
+            return {
+              id: crypto.randomUUID(), name,
+              sku: String(row["SKU"] || "").trim(),
+              category: String(row["Kategori"] || "").trim(),
+              cost: toNumber(row["Modal per Unit"], "Modal per Unit", rowNo),
+              price: toNumber(row["Harga Jual"], "Harga Jual", rowNo),
+              stock: Math.floor(toNumber(row["Stok Saat Ini"], "Stok Saat Ini", rowNo)),
+              minStock: Math.floor(toNumber(row["Batas Minimum Stok"], "Batas Minimum Stok", rowNo))
+            };
+          });
+          const existingSkus = new Set(products.map(p => p.sku).filter(Boolean));
+          const duplicates = imported.filter(p => p.sku && existingSkus.has(p.sku));
+          if (duplicates.length) throw new Error("SKU sudah terdaftar: " + duplicates.map(p => p.sku).join(", ") + ". Tidak ada data yang diimpor.");
+          products = [...products, ...imported];
+          saveProducts(); renderProducts();
+          showToast(imported.length + " produk berhasil diimpor.");
+        } catch (error) {
+          showToast(error.message || "Gagal membaca file Excel.");
+        } finally { event.target.value = ""; }
+      });
       $("#save-product").addEventListener("click", () => {
         const name = $("#product-name").value.trim();
         const values = {
