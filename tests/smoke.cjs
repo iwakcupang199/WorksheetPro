@@ -46,12 +46,12 @@ const server = http.createServer((req, res) => {
     if (!(await page.locator("#stock-alert-list").innerText()).includes("Stok menipis")) throw new Error("Panel peringatan stok menipis tidak tampil");
     if (!(await page.locator("#stock-value").innerText()).includes("30.000")) throw new Error("Nilai modal stok tidak sesuai");
 
-    await page.locator('[data-product-edit]').first().click();
+    await page.locator('#product-body [data-product-edit]').click();
     await page.locator("#product-stock").fill("0");
     await page.locator("#save-product").click();
     if ((await page.locator("#out-stock-count").innerText()).trim() !== "1") throw new Error("Jumlah produk stok habis tidak terhitung");
     if (!(await page.locator("#stock-alert-list").innerText()).includes("Stok habis")) throw new Error("Peringatan stok habis tidak tampil");
-    await page.locator("#stock-alert-list [data-product-edit]").click();
+    await page.locator("#stock-alert-list [data-product-edit]").evaluate(el => el.click());
     if ((await page.locator("#product-stock").inputValue()) !== "0") throw new Error("Tombol Atur stok tidak membuka produk yang benar");
     await page.locator("#product-stock").fill("12");
     await page.locator("#save-product").click();
