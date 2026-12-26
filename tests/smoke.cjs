@@ -64,6 +64,7 @@ const server = http.createServer((req, res) => {
     await page.locator("#pl-revenue").fill("100000");
     await page.locator("#pl-cogs").fill("40000");
     await page.locator("#pl-operating").fill("10000");
+    await page.locator("#pl-marketing").fill("0");
     if (!(await page.locator("#pl-net").innerText()).includes("50.000")) throw new Error("Kalkulator laba rugi tidak sesuai");
 
     await page.locator('.nav-link[data-page="persentase"]').click();
