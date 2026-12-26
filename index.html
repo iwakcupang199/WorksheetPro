@@ -263,8 +263,8 @@
             <article class="metric"><div class="metric-label">Margin laba<span class="metric-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M8 16 16 8m-6-1h-1a2 2 0 0 0 0 4h2a2 2 0 1 1 0 4h-1"/></svg></span></div><div class="metric-value" id="metric-margin">0%</div><div class="metric-note">Laba bersih ÷ pemasukan</div></article>
           </div>
           <section class="panel">
-            <div class="panel-head"><div><h2 class="panel-title">Lembar transaksi</h2><p class="panel-caption">Edit langsung seperti spreadsheet · nominal dalam rupiah</p></div><div class="file-actions"><button class="button" id="save-json"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v4h14v-4"/></svg>Simpan File</button><button class="button" id="open-json"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15V3m-5 5 5-5 5 5"/><path d="M5 13v7h14v-7"/></svg>Buka File</button><button class="button" id="export-pdf-sheet">Download PDF</button><button class="button" id="export-xlsx-sheet">Export Excel (.xlsx)</button><button class="button" id="export-csv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v4h14v-4"/></svg>Unduh CSV</button><input id="import-json" type="file" accept=".json,application/json" hidden></div></div>
-            <div class="table-wrap"><table aria-label="Tabel transaksi spreadsheet"><thead><tr><th class="row-num">#</th><th>Tanggal</th><th>Deskripsi</th><th>Kategori</th><th style="text-align:right">Jumlah (Rp)</th><th></th></tr></thead><tbody id="ledger-body"></tbody></table></div>
+            <div class="panel-head"><div><h2 class="panel-title">Lembar transaksi</h2><p class="panel-caption">Edit langsung seperti spreadsheet · nominal dalam rupiah</p></div><div class="file-actions"><button class="button" id="save-json" title="Unduh cadangan data format JSON">Simpan JSON</button><button class="button" id="open-json" title="Buka cadangan WorksheetPro format JSON">Buka JSON</button><button class="button" id="open-excel" title="Impor transaksi dari file Excel">Buka Excel</button><button class="button" id="export-pdf-sheet">Download PDF</button><button class="button primary" id="export-xlsx-sheet" title="Unduh lembar transaksi format Excel">Simpan Excel (.xlsx)</button><button class="button" id="export-csv">Unduh CSV</button><input id="import-json" type="file" accept=".json,application/json" hidden><input id="import-excel-sheet" type="file" accept=".xlsx,.xls" hidden></div></div>
+            <p class="panel-caption" style="padding:0 18px 10px">Format file dibedakan: JSON untuk cadangan/pemulihan WorksheetPro, Excel (.xlsx) untuk lembar kerja yang bisa dibuka dan diedit di Excel.</p><div class="table-wrap"><table aria-label="Tabel transaksi spreadsheet"><thead><tr><th class="row-num">#</th><th>Tanggal</th><th>Deskripsi</th><th>Kategori</th><th style="text-align:right">Jumlah (Rp)</th><th></th></tr></thead><tbody id="ledger-body"></tbody></table></div>
             <div class="table-footer"><div class="footer-actions"><button class="add-row" id="add-row">＋ Tambah baris</button><button class="danger-action" id="delete-saved-data">Hapus Data Tersimpan</button></div><span class="footer-total">Selisih bersih <strong id="ledger-net">Rp0</strong></span></div>
           </section>
           <div class="lower-grid">
@@ -1048,6 +1048,55 @@
         showToast("File WorksheetPro berhasil disimpan.");
       });
       $("#open-json").addEventListener("click", () => $("#import-json").click());
+      $("#open-excel").addEventListener("click", () => $("#import-excel-sheet").click());
+      $("#import-excel-sheet").addEventListener("change", async event => {
+        const file = event.target.files && event.target.files[0];
+        event.target.value = "";
+        if (!file) return;
+        try {
+          if (!window.XLSX) throw new Error("Pembaca Excel belum termuat. Periksa koneksi internet lalu muat ulang halaman.");
+          if (file.size > 10 * 1024 * 1024) throw new Error("Ukuran file Excel maksimal 10 MB.");
+          const workbook = XLSX.read(await file.arrayBuffer(), {type:"array", cellDates:true});
+          const sheet = workbook.Sheets["Transaksi"] || workbook.Sheets[workbook.SheetNames[0]];
+          if (!sheet) throw new Error("Sheet transaksi tidak ditemukan.");
+          const matrix = XLSX.utils.sheet_to_json(sheet, {header:1, defval:"", raw:true});
+          const headerIndex = matrix.findIndex(row => {
+            const labels = row.map(value => String(value).trim().toLocaleLowerCase("id-ID"));
+            return labels.includes("tanggal") && labels.includes("deskripsi") && labels.includes("kategori") &&
+              (labels.includes("jumlah (rp)") || labels.includes("jumlah") || labels.includes("nominal"));
+          });
+          if (headerIndex < 0) throw new Error("Header Excel tidak cocok. Wajib ada kolom Tanggal, Deskripsi, Kategori, dan Jumlah (Rp).");
+          const headers = matrix[headerIndex].map(value => String(value).trim().toLocaleLowerCase("id-ID"));
+          const col = name => headers.indexOf(name);
+          const dateCol = col("tanggal"), descCol = col("deskripsi"), catCol = col("kategori");
+          const amountCol = Math.max(col("jumlah (rp)"), col("jumlah"), col("nominal"));
+          const imported = matrix.slice(headerIndex + 1).filter(row => row.some(value => value !== "")).map((row, index) => {
+            const rowNo = headerIndex + index + 2;
+            let date = row[dateCol];
+            if (date instanceof Date && !Number.isNaN(date.getTime())) date = date.toISOString().slice(0,10);
+            else if (typeof date === "number" && Number.isFinite(date)) {
+              const parts = XLSX.SSF.parse_date_code(date);
+              if (!parts) throw new Error("Tanggal pada baris " + rowNo + " tidak valid.");
+              date = [parts.y, String(parts.m).padStart(2,"0"), String(parts.d).padStart(2,"0")].join("-");
+            } else date = String(date || "").trim();
+            const description = String(row[descCol] || "").trim();
+            const categoryRaw = String(row[catCol] || "").trim().toLocaleLowerCase("id-ID");
+            const category = categoryRaw === "pemasukan" || categoryRaw === "income" ? "Pemasukan" :
+              categoryRaw === "pengeluaran" || categoryRaw === "expense" ? "Pengeluaran" : categoryRaw;
+            const rawAmount = row[amountCol];
+            const amount = typeof rawAmount === "number" ? rawAmount :
+              Number(String(rawAmount ?? "").replace(/[^0-9,.-]/g,"").replace(/\.(?=\d{3}(?:\D|$))/g,"").replace(",","."));
+            return {date, description, category, amount};
+          });
+          const validated = validateTransactions(imported);
+          if (!window.confirm("Ganti seluruh transaksi saat ini dengan " + validated.length + " transaksi dari file Excel?")) return;
+          transactions = validated;
+          renderLedger({persist:false});
+          if (persistTransactions()) showToast(validated.length + " transaksi berhasil dibuka dari Excel.");
+        } catch (error) {
+          showToast(error instanceof Error ? error.message : "File Excel tidak dapat dibuka. Periksa format kolom.");
+        }
+      });
       $("#import-json").addEventListener("change", async event => {
         const file = event.target.files[0];
         event.target.value = "";
