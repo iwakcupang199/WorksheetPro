@@ -51,7 +51,8 @@ const server = http.createServer((req, res) => {
     await page.locator("#open-excel").click();
     await page.locator("#import-excel-sheet").setInputFiles({name:"transaksi-uji.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:ledgerBuffer});
     await page.waitForFunction(() => document.querySelectorAll("#ledger-body tr").length === 2);
-    if (!(await page.locator("#ledger-body").innerText()).includes("Penjualan uji")) throw new Error("Impor Excel transaksi tidak terbaca");
+    const importedDescriptions = await page.locator("#ledger-body input[data-field=\"description\"]").evaluateAll(nodes => nodes.map(node => node.value));
+    if (!importedDescriptions.includes("Penjualan uji")) throw new Error("Impor Excel transaksi tidak terbaca");
     await page.reload();
     await page.evaluate(() => localStorage.removeItem("worksheetpro.transactions.v1"));
     await page.reload();
