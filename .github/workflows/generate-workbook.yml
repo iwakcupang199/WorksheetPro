@@ -1,0 +1,40 @@
+name: Generate WorksheetPro Excel workbook
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generate-workbook:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install workbook dependency
+        run: python -m pip install --upgrade openpyxl
+      - name: Generate all-in-one workbook
+        run: python tools/buat_template_worksheetpro.py
+      - name: Validate workbook structure
+        run: |
+          python - <<'PY'
+          from openpyxl import load_workbook
+          path = "WorksheetPro_All_in_One.xlsx"
+          wb = load_workbook(path, data_only=False)
+          expected = ["Dashboard", "Petunjuk", "Transaksi", "Produk", "Laba Rugi", "Analisis"]
+          assert wb.sheetnames == expected, wb.sheetnames
+          assert len(wb["Dashboard"]._charts) == 2
+          assert wb["Transaksi"]["A3"].value == "Tanggal"
+          assert wb["Produk"]["A3"].value == "Nama Produk"
+          assert wb["Laba Rugi"]["B6"].value == "=B4-B5"
+          print("PASS: 6 sheet, 2 diagram, header impor, dan rumus laba rugi.")
+          PY
+      - name: Upload workbook artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WorksheetPro-All-in-One
+          path: WorksheetPro_All_in_One.xlsx
+          if-no-files-found: error
+          retention-days: 30
