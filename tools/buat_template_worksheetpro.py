@@ -6,7 +6,7 @@ from openpyxl.chart import BarChart, LineChart, Reference
 from openpyxl.chart.label import DataLabelList
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.utils import get_column_letter
-from openpyxl.formatting.rule import CellIsRule
+from openpyxl.formatting.rule import CellIsRule, FormulaRule
 
 OUTPUT = Path("WorksheetPro_All_in_One.xlsx")
 
@@ -120,6 +120,11 @@ products.conditional_formatting.add(
     CellIsRule(operator="equal", formula=["0"],
                fill=PatternFill("solid", fgColor="F4CCCC"))
 )
+products.conditional_formatting.add(
+    "F4:F203",
+    FormulaRule(formula=["AND(F4>0,F4<=G4)"],
+                fill=PatternFill("solid", fgColor="FFF2CC"))
+)
 
 # ---------- LABA RUGI ----------
 title(profit, "LAPORAN LABA RUGI", 3)
@@ -136,7 +141,7 @@ profit_data = [
      "Nilai modal seluruh stok yang tersedia."],
     ["Nilai Potensi Penjualan Stok", "=SUMPRODUCT(Produk!E4:E203,Produk!F4:F203)",
      "Estimasi nilai penjualan jika seluruh stok terjual."],
-    ["Produk Stok Menipis", '=COUNTIFS(Produk!F4:F203,">0",Produk!F4:F203,"<="&Produk!G4:G203)',
+    ["Produk Stok Menipis", "=SUMPRODUCT((Produk!F4:F203>0)*(Produk!F4:F203<=Produk!G4:G203))",
      "Produk yang stoknya mencapai batas minimum."],
     ["Produk Stok Habis", '=COUNTIF(Produk!F4:F203,0)',
      "Produk dengan stok nol."],
