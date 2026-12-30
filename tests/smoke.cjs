@@ -157,7 +157,9 @@ const server = http.createServer((req, res) => {
     if (!firstProducts.some(row => row[0] === "Produk Ekspor Dinamis" && row[3] === 7000 && row[4] === 12000 && row[5] === 9)) throw new Error("Excel All in One tidak memuat data produk terbaru");
     const firstProfit = XLSX.utils.sheet_to_json(firstBook.Sheets["Laba Rugi"], {header:1, defval:""});
     if (!firstProfit.some(row => row[0] === "Laba bersih" && row[1] === 85500)) throw new Error("Excel All in One tidak memuat hasil laba-rugi dinamis yang benar");
+    await page.locator('.nav-link[data-page="laba-rugi"]').click();
     await page.locator("#pl-revenue").fill("400000");
+    await page.locator('.nav-link[data-page="beranda"]').click();
     const secondDownloadPromise = page.waitForEvent("download");
     await page.locator("#download-all-in-one").click();
     const secondDownload = await secondDownloadPromise;
