@@ -255,7 +255,7 @@
       </header>
       <div class="content">
         <section class="page active" id="page-beranda">
-          <div class="page-heading"><div><p class="eyebrow">Ruang kerja kamu</p><h1>Hitung lebih jelas.</h1><p class="subtitle">Kelola angka usaha, cek hasil, dan temukan langkah berikutnya.</p></div><div class="export-actions"><a class="button primary" href="downloads/WorksheetPro_All_in_One.xlsx" download="WorksheetPro_All_in_One.xlsx" title="Unduh template lengkap WorksheetPro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 17v3h16v-3"/></svg>Download Excel Lengkap</a><button class="button" id="reset-sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/></svg>Reset data</button></div>
+          <div class="page-heading"><div><p class="eyebrow">Ruang kerja kamu</p><h1>Hitung lebih jelas.</h1><p class="subtitle">Kelola angka usaha, cek hasil, dan temukan langkah berikutnya.</p></div><div class="export-actions"><button class="button primary" id="download-all-in-one" type="button" title="Buat Excel lengkap dari data terbaru di perangkat ini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 17v3h16v-3"/></svg>Download Excel Lengkap</button><button class="button" id="reset-sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/></svg>Reset data</button></div>
           <div class="metrics">
             <article class="metric"><div class="metric-label">Total pemasukan<span class="metric-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></span></div><div class="metric-value" id="metric-income">Rp0</div><div class="metric-note">Dari baris pemasukan</div></article>
             <article class="metric"><div class="metric-label">Total pengeluaran<span class="metric-icon" style="color:#ba7040;background:#fcf2e9"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14m6-6-6 6-6-6"/></svg></span></div><div class="metric-value" id="metric-expense">Rp0</div><div class="metric-note">Dari baris pengeluaran</div></article>
@@ -833,6 +833,97 @@
         return { name: "Laba Rugi", rows, widths: [36, 24], merges: ["A1:B1", "A2:B2"], freezeRows: 4 };
       }
 
+      function productWorksheet() {
+        const rows = [
+          [{ value: "WorksheetPro", style: 4 }],
+          [{ value: "Data produk & persediaan · " + reportDate(), style: 5 }],
+          [],
+          ["Nama Produk", "SKU", "Kategori", "Modal per Unit (Rp)", "Harga Jual (Rp)", "Stok", "Batas Minimum", "Nilai Modal Stok (Rp)", "Potensi Penjualan (Rp)", "Status"].map(value => ({ value, style: 1 }))
+        ];
+        products.forEach(product => {
+          const status = product.stock <= 0 ? "Habis" : product.stock <= product.minStock ? "Stok menipis" : "Tersedia";
+          rows.push([product.name, product.sku || "", product.category || "Umum",
+            { value: product.cost, style: 2 }, { value: product.price, style: 2 },
+            { value: product.stock, style: 2 }, { value: product.minStock, style: 2 },
+            { value: product.stock * product.cost, style: 6 }, { value: product.stock * product.price, style: 6 }, status]);
+        });
+        const totalRow = rows.length + 1;
+        rows.push([]);
+        rows.push([{ value: "TOTAL PERSEDIAAN", style: 5 }, "", "", "", "", { value: products.reduce((sum, p) => sum + p.stock, 0), style: 6 }, "",
+          { value: products.reduce((sum, p) => sum + p.stock * p.cost, 0), style: 6 },
+          { value: products.reduce((sum, p) => sum + p.stock * p.price, 0), style: 6 }, ""]);
+        return { name: "Produk", rows, widths: [30, 16, 18, 20, 20, 12, 16, 24, 24, 18], freezeRows: 4,
+          autoFilter: "A4:J" + Math.max(4, products.length + 4) };
+      }
+
+      function allInOneWorksheets() {
+        const ledger = getLedgerTotals();
+        const profit = getProfitLossData();
+        const stockUnits = products.reduce((sum, p) => sum + p.stock, 0);
+        const stockCost = products.reduce((sum, p) => sum + p.stock * p.cost, 0);
+        const stockSales = products.reduce((sum, p) => sum + p.stock * p.price, 0);
+        const lowStock = products.filter(p => p.stock > 0 && p.stock <= p.minStock).length;
+        const outStock = products.filter(p => p.stock <= 0).length;
+        const dashboard = { name: "Dashboard", widths: [34, 25, 34, 25], rows: [
+          [{ value: "WorksheetPro · Dashboard", style: 4 }],
+          [{ value: "Laporan otomatis berdasarkan data perangkat · " + reportDate(), style: 5 }],
+          [],
+          [{ value: "INDIKATOR", style: 1 }, { value: "NILAI", style: 1 }, { value: "INDIKATOR PERSEDIAAN", style: 1 }, { value: "NILAI", style: 1 }],
+          ["Total pemasukan transaksi", { value: ledger.income, style: 6 }, "Jumlah produk", { value: products.length, style: 6 }],
+          ["Total pengeluaran transaksi", { value: ledger.expense, style: 6 }, "Total unit stok", { value: stockUnits, style: 6 }],
+          ["Laba bersih transaksi", { value: ledger.net, style: 6 }, "Nilai modal persediaan", { value: stockCost, style: 6 }],
+          ["Margin transaksi", { value: ledger.margin, style: 7 }, "Potensi nilai penjualan stok", { value: stockSales, style: 6 }],
+          ["Laba bersih laba-rugi", { value: profit.net, style: 6 }, "Produk stok menipis", { value: lowStock, style: 6 }],
+          ["Margin laba-rugi", { value: profit.margin, style: 7 }, "Produk stok habis", { value: outStock, style: 6 }],
+          [],
+          [{ value: "Catatan", style: 5 }],
+          ["Angka di dashboard dihitung saat tombol Download Excel Lengkap ditekan."],
+          ["Data produk dan transaksi diambil dari penyimpanan browser perangkat ini."]
+        ]};
+        const analysis = { name: "Analisis", widths: [34, 24, 62], rows: [
+          [{ value: "Analisis WorksheetPro", style: 4 }],
+          [{ value: "Ringkasan kondisi usaha · " + reportDate(), style: 5 }],
+          [],
+          [{ value: "Analisis transaksi", style: 1 }, { value: "Nilai", style: 1 }, { value: "Interpretasi", style: 1 }],
+          ["Pemasukan", { value: ledger.income, style: 6 }, "Total seluruh transaksi berkategori pemasukan."],
+          ["Pengeluaran", { value: ledger.expense, style: 6 }, "Total seluruh transaksi berkategori pengeluaran."],
+          ["Laba bersih", { value: ledger.net, style: 6 }, ledger.net >= 0 ? "Pemasukan sama dengan atau lebih besar dari pengeluaran." : "Pengeluaran lebih besar daripada pemasukan."],
+          ["Margin laba", { value: ledger.margin, style: 7 }, "Laba bersih dibagi pemasukan."],
+          ["", "", ""],
+          [{ value: "Analisis laba rugi", style: 1 }, { value: "Nilai", style: 1 }, { value: "Interpretasi", style: 1 }],
+          ["Total pemasukan", { value: profit.income, style: 6 }, "Penjualan ditambah pemasukan lainnya."],
+          ["Total biaya", { value: profit.costs, style: 6 }, "HPP, operasional, pemasaran, dan biaya lainnya."],
+          ["Laba sebelum pajak", { value: profit.beforeTax, style: 6 }, "Total pemasukan dikurangi total biaya."],
+          ["Estimasi pajak", { value: profit.taxAmount, style: 6 }, "Pajak estimasi sesuai tarif yang dimasukkan."],
+          ["Laba bersih", { value: profit.net, style: 6 }, "Laba setelah estimasi pajak."],
+          ["Margin bersih", { value: profit.margin, style: 7 }, "Laba bersih dibagi total pemasukan."],
+          ["", "", ""],
+          [{ value: "Analisis persediaan", style: 1 }, { value: "Nilai", style: 1 }, { value: "Interpretasi", style: 1 }],
+          ["Jumlah produk", { value: products.length, style: 6 }, "Jumlah produk yang tersimpan di browser."],
+          ["Unit stok", { value: stockUnits, style: 6 }, "Jumlah seluruh unit persediaan."],
+          ["Nilai modal stok", { value: stockCost, style: 6 }, "Jumlah stok dikalikan modal per unit."],
+          ["Potensi penjualan stok", { value: stockSales, style: 6 }, "Jumlah stok dikalikan harga jual per unit."],
+          ["Stok menipis", { value: lowStock, style: 6 }, "Produk dengan stok positif pada atau di bawah batas minimum."],
+          ["Stok habis", { value: outStock, style: 6 }, "Produk dengan jumlah stok nol."]
+        ]};
+        const instructions = { name: "Petunjuk", widths: [24, 92], rows: [
+          [{ value: "Petunjuk WorksheetPro", style: 4 }],
+          [{ value: "Panduan penggunaan file All in One", style: 5 }],
+          [],
+          [{ value: "Bagian", style: 1 }, { value: "Keterangan", style: 1 }],
+          ["Dashboard", "Ringkasan transaksi, laba-rugi, dan persediaan berdasarkan data terbaru saat ekspor."],
+          ["Transaksi", "Daftar transaksi yang tersimpan pada browser. Tambahkan transaksi di website sebelum ekspor."],
+          ["Produk", "Daftar produk, modal, harga jual, stok, nilai modal stok, dan potensi penjualan."],
+          ["Laba Rugi", "Rincian laba-rugi berdasarkan angka yang diisi pada halaman Laba & Rugi."],
+          ["Analisis", "Interpretasi ringkas transaksi, laba-rugi, dan kondisi persediaan."],
+          ["Petunjuk", "Panduan singkat tiap lembar kerja."],
+          [],
+          ["Penting", "File ini dibuat langsung di browser ketika tombol Download Excel Lengkap ditekan. Data tidak dikirim ke server."],
+          ["Penting", "Kalkulator persentase, alat bisnis, dan aritmatika bersifat alat hitung; hasil inputnya tidak disimpan sebagai laporan terpisah."]
+        ]};
+        return [dashboard, instructions, transactionWorksheet(), productWorksheet(), profitLossWorksheet(profit), analysis];
+      }
+
       function pdfSafeText(value) {
         const replacements = { "–": "-", "—": "-", "·": "-", "“": '"', "”": '"', "‘": "'", "’": "'", "…": "...", "×": "x", "÷": "/", "•": "-" };
         let result = "";
@@ -1032,6 +1123,18 @@
         showToast("File Excel berhasil diunduh.");
       }
 
+      $("#download-all-in-one").addEventListener("click", () => {
+        try {
+          const sheets = allInOneWorksheets();
+          if (sheets.length !== 6 || sheets.map(sheet => sheet.name).join("|") !== "Dashboard|Petunjuk|Transaksi|Produk|Laba Rugi|Analisis") {
+            throw new Error("Struktur workbook All in One tidak lengkap.");
+          }
+          exportExcel(sheets, "WorksheetPro_All_in_One_" + new Date().toISOString().slice(0, 10) + ".xlsx");
+        } catch (error) {
+          console.error("Gagal membuat Excel All in One dari data terbaru.", error);
+          showToast(error instanceof Error ? error.message : "Excel All in One gagal dibuat.");
+        }
+      });
       $("#save-json").addEventListener("click", () => {
         const worksheet = {
           app: "WorksheetPro",
