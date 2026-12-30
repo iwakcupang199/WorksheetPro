@@ -49,6 +49,7 @@ jobs:
           cp WorksheetPro_All_in_One.xlsx downloads/WorksheetPro_All_in_One.xlsx
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
           git add downloads/WorksheetPro_All_in_One.xlsx
           if ! git diff --cached --quiet; then
             git commit -m "chore: publish latest WorksheetPro workbook"
