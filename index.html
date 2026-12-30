@@ -225,6 +225,32 @@
       .panel-head .button { min-height: 32px; padding: 0 8px; font-size: 10px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+    /* Desktop workspace layout: keep every page section in the main content flow. */
+    .content { width: 100%; max-width: none; margin: 0; padding: 32px clamp(28px, 3.2vw, 56px) 56px; }
+    .page { width: 100%; min-width: 0; }
+    .page-heading { width: 100%; min-width: 0; align-items: center; }
+    .page-heading > div:first-child { flex: 1 1 420px; min-width: 280px; }
+    .page-heading .export-actions { flex: 0 1 auto; min-width: 0; }
+    .metrics, .panel, .lower-grid, .split-layout, .tool-grid { width: 100%; min-width: 0; }
+    .panel-head { min-width: 0; }
+    .file-actions { max-width: 100%; }
+    .table-wrap { max-width: 100%; }
+    @media (min-width: 1200px) {
+      .content { padding-left: 48px; padding-right: 48px; }
+      .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+      .panel-head { padding: 18px 20px; }
+      .file-actions { gap: 8px; }
+      .file-actions .button { min-height: 36px; padding-left: 12px; padding-right: 12px; }
+      th { padding: 12px 16px; font-size: 10px; }
+      td { padding: 9px 16px; font-size: 12px; }
+    }
+    @media (min-width: 701px) and (max-width: 1050px) {
+      .content { padding-left: 24px; padding-right: 24px; }
+      .page-heading { align-items: flex-start; flex-wrap: wrap; }
+      .page-heading .export-actions { width: 100%; justify-content: flex-start; }
+      .file-actions { justify-content: flex-start; }
+    }
   </style>
 </head>
 <body>
