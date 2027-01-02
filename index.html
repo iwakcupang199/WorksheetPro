@@ -251,6 +251,58 @@
       .page-heading .export-actions { width: 100%; justify-content: flex-start; }
       .file-actions { justify-content: flex-start; }
     }
+
+    /* Spreadsheet desktop besar: kolom tetap terpisah dan tidak saling menekan.
+       Aturan ini sengaja dibatasi ke layar desktop lebar agar laptop/HP tetap sama. */
+    @media (min-width: 1440px) {
+      #page-beranda .table-wrap {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-gutter: stable;
+      }
+      #page-beranda .table-wrap > table {
+        width: 100%;
+        min-width: 1040px;
+        table-layout: fixed;
+        border-collapse: separate;
+        border-spacing: 0;
+      }
+      #page-beranda .table-wrap th,
+      #page-beranda .table-wrap td {
+        vertical-align: middle;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #page-beranda .table-wrap th:nth-child(1),
+      #page-beranda .table-wrap td:nth-child(1) { width: 56px; }
+      #page-beranda .table-wrap th:nth-child(2),
+      #page-beranda .table-wrap td:nth-child(2) { width: 156px; }
+      #page-beranda .table-wrap th:nth-child(3),
+      #page-beranda .table-wrap td:nth-child(3) { width: 32%; }
+      #page-beranda .table-wrap th:nth-child(4),
+      #page-beranda .table-wrap td:nth-child(4) { width: 170px; }
+      #page-beranda .table-wrap th:nth-child(5),
+      #page-beranda .table-wrap td:nth-child(5) { width: 210px; }
+      #page-beranda .table-wrap th:nth-child(6),
+      #page-beranda .table-wrap td:nth-child(6) { width: 64px; }
+      #page-beranda .table-wrap .cell-input {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #page-beranda .table-wrap .cell-input.amount {
+        min-width: 0;
+        text-align: right;
+      }
+      #page-beranda .table-wrap select.cell-input {
+        white-space: nowrap;
+      }
+    }
   </style>
 </head>
 <body>
